@@ -1,0 +1,1310 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mamül Maliyet Sistemi</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --purple:#534AB7;--purple-light:#EEEDFE;--purple-mid:#AFA9EC;--purple-dark:#26215C;
+  --teal:#0F6E56;--teal-light:#E1F5EE;--teal-mid:#5DCAA5;
+  --blue:#185FA5;--blue-light:#E6F1FB;
+  --amber:#854F0B;--amber-light:#FAEEDA;
+  --red:#A32D2D;--red-light:#FCEBEB;
+  --gray-50:#F8F8F6;--gray-100:#EFEFED;--gray-200:#D3D1C7;--gray-400:#888780;
+  --text:#1a1a18;--text-sec:#5a5955;--text-ter:#8a8880;
+  --border:rgba(0,0,0,0.1);--border-med:rgba(0,0,0,0.18);
+  --bg:#ffffff;--bg-sec:#F8F8F6;--bg-ter:#F1F0EC;
+  --radius:8px;--radius-lg:12px;
+}
+@media(prefers-color-scheme:dark){
+  :root{
+    --text:#e8e7e2;--text-sec:#a8a7a2;--text-ter:#6a6965;
+    --border:rgba(255,255,255,0.1);--border-med:rgba(255,255,255,0.18);
+    --bg:#1c1c1a;--bg-sec:#252523;--bg-ter:#2e2e2c;
+    --gray-50:#252523;--gray-100:#2e2e2c;
+  }
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;font-size:14px;color:var(--text);background:var(--bg-ter);min-height:100vh}
+.container{max-width:1100px;margin:0 auto;padding:1.5rem 1rem}
+header{display:flex;align-items:center;gap:12px;margin-bottom:1.75rem;padding-bottom:1rem;border-bottom:0.5px solid var(--border)}
+header h1{font-size:18px;font-weight:600;color:var(--text)}
+header p{font-size:12px;color:var(--text-sec);margin-top:2px}
+.logo{width:36px;height:36px;background:var(--purple);border-radius:var(--radius);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.logo svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tabs{display:flex;border-bottom:0.5px solid var(--border);margin-bottom:1.5rem;overflow-x:auto;gap:0}
+.tab{padding:9px 18px;font-size:13px;font-weight:500;cursor:pointer;border:none;background:transparent;color:var(--text-sec);border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap;transition:color .15s}
+.tab:hover{color:var(--text)}
+.tab.active{color:var(--text);border-bottom-color:var(--purple)}
+.panel{display:none}.panel.active{display:block}
+.toolbar{display:flex;gap:8px;align-items:center;margin-bottom:1rem;flex-wrap:wrap}
+.btn{padding:7px 14px;font-size:13px;font-weight:500;border:0.5px solid var(--border-med);border-radius:var(--radius);background:var(--bg);color:var(--text);cursor:pointer;transition:background .12s}
+.btn:hover{background:var(--bg-sec)}
+.btn.primary{background:var(--purple);color:#fff;border-color:var(--purple)}
+.btn.primary:hover{opacity:.9}
+.btn.green{background:var(--teal);color:#fff;border-color:var(--teal)}
+.btn.green:hover{background:var(--teal-light);color:var(--teal)}
+.btn.danger{color:var(--red);border-color:var(--red)}
+.btn.danger:hover{background:var(--red-light)}
+.btn.sm{padding:4px 10px;font-size:12px}
+input[type=file]{display:none}
+.card{background:var(--bg);border:0.5px solid var(--border);border-radius:var(--radius-lg);padding:1rem 1.25rem;margin-bottom:1rem}
+.card-title{font-size:11px;font-weight:600;color:var(--text-ter);margin-bottom:.75rem;text-transform:uppercase;letter-spacing:.06em}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;padding:6px 10px;font-size:11px;font-weight:600;color:var(--text-ter);text-transform:uppercase;letter-spacing:.05em;border-bottom:0.5px solid var(--border);white-space:nowrap}
+td{padding:7px 10px;border-bottom:0.5px solid var(--border);color:var(--text);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:var(--bg-sec)}
+.badge{display:inline-flex;align-items:center;font-size:11px;padding:2px 8px;border-radius:20px;font-weight:600;white-space:nowrap}
+.badge.purple{background:var(--purple-light);color:var(--purple)}
+.badge.green{background:var(--teal-light);color:var(--teal)}
+.badge.amber{background:var(--amber-light);color:var(--amber)}
+.badge.blue{background:var(--blue-light);color:var(--blue)}
+.badge.gray{background:var(--bg-sec);color:var(--text-sec);border:0.5px solid var(--border)}
+.badge.red{background:var(--red-light);color:var(--red)}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:1rem}
+.metric{background:var(--bg);border:0.5px solid var(--border);border-radius:var(--radius);padding:.875rem 1rem}
+.metric-label{font-size:11px;color:var(--text-ter);margin-bottom:4px;font-weight:500}
+.metric-val{font-size:20px;font-weight:600;color:var(--text)}
+.empty{text-align:center;padding:3rem 1rem;color:var(--text-ter);font-size:13px}
+.info-box{border-left:3px solid var(--purple);padding:.75rem 1rem;font-size:13px;color:var(--purple-dark);background:var(--purple-light);margin-bottom:1rem;line-height:1.6;border-radius:0 var(--radius) var(--radius) 0}
+.warn-box{border-left:3px solid var(--amber);padding:.75rem 1rem;font-size:13px;color:var(--amber);background:var(--amber-light);margin-bottom:1rem;line-height:1.6;border-radius:0 var(--radius) var(--radius) 0}
+.ok-box{border-left:3px solid var(--teal);padding:.75rem 1rem;font-size:13px;color:var(--teal);background:var(--teal-light);margin-bottom:1rem;line-height:1.6;border-radius:0 var(--radius) var(--radius) 0}
+.err-box{border-left:3px solid var(--red);padding:.75rem 1rem;font-size:13px;color:var(--red);background:var(--red-light);margin-bottom:1rem;line-height:1.6;border-radius:0 var(--radius) var(--radius) 0}
+.tpl-box{background:var(--bg-sec);border:0.5px solid var(--border);border-radius:var(--radius);padding:.75rem 1rem;font-size:12px;font-family:'SF Mono',Consolas,monospace;color:var(--text-sec);margin-bottom:.75rem;line-height:1.8}
+.del-btn{background:none;border:none;cursor:pointer;color:var(--text-ter);font-size:16px;padding:2px 6px;line-height:1;border-radius:4px}
+.del-btn:hover{color:var(--red);background:var(--red-light)}
+.search-wrap{margin-bottom:1rem}
+.search-input{width:100%;max-width:340px;padding:8px 12px;font-size:13px;border:0.5px solid var(--border-med);border-radius:var(--radius);background:var(--bg);color:var(--text);outline:none}
+.search-input:focus{border-color:var(--purple)}
+.rec-card{background:var(--bg);border:0.5px solid var(--border);border-radius:var(--radius-lg);padding:.875rem 1rem;margin-bottom:.6rem;cursor:pointer;transition:border-color .15s}
+.rec-card:hover{border-color:var(--purple-mid)}
+.rec-card.open{border-color:var(--purple)}
+.rec-header{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.rec-body{display:none;margin-top:.75rem}
+.rec-card.open .rec-body{display:block}
+.chevron{color:var(--text-ter);font-size:14px;transition:transform .15s;display:inline-block}
+.rec-card.open .chevron{transform:rotate(180deg)}
+.fifo-layer{background:var(--bg-sec);border-radius:4px;padding:3px 8px;font-size:11px;color:var(--text-sec);margin-bottom:2px;display:flex;justify-content:space-between;gap:8px;font-family:'SF Mono',Consolas,monospace}
+.mono{font-family:'SF Mono',Consolas,monospace;font-size:12px}
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:200;align-items:center;justify-content:center;padding:1rem}
+.overlay.open{display:flex}
+.modal{background:var(--bg);border:0.5px solid var(--border);border-radius:var(--radius-lg);padding:1.5rem;width:100%;max-width:520px;max-height:90vh;overflow-y:auto}
+.modal h3{font-size:15px;font-weight:600;margin-bottom:1rem}
+.frow{display:flex;gap:8px;margin-bottom:.6rem;align-items:center}
+.frow label{font-size:13px;color:var(--text-sec);width:150px;min-width:150px}
+.finput{flex:1;padding:7px 10px;font-size:13px;border:0.5px solid var(--border-med);border-radius:var(--radius);background:var(--bg);color:var(--text);outline:none}
+.finput:focus{border-color:var(--purple)}
+.modal-footer{display:flex;gap:8px;justify-content:flex-end;margin-top:1rem;padding-top:.75rem;border-top:0.5px solid var(--border)}
+.ri{display:flex;gap:6px;margin-bottom:.4rem;align-items:center}
+.ri-input{padding:6px 8px;font-size:12px;border:0.5px solid var(--border-med);border-radius:6px;background:var(--bg);color:var(--text);outline:none}
+.ri-input:focus{border-color:var(--purple)}
+.detail-header{font-size:12px;font-weight:600;margin-bottom:.5rem;padding:.5rem .75rem;border-radius:var(--radius);display:inline-block}
+.detail-header.purple{color:var(--purple);background:var(--purple-light)}
+.detail-header.blue{color:var(--blue);background:var(--blue-light)}
+.diff-info{font-size:12px;color:var(--text-sec);margin-top:.75rem;padding:.75rem;background:var(--bg-sec);border-radius:var(--radius)}
+.fpanel{display:none}.fpanel.active{display:block}
+.fifo-smm{color:var(--red);font-weight:600}
+.fifo-stok-val{color:var(--teal);font-weight:600}
+
+</style>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+<div class="container">
+
+<header>
+  <div class="logo">
+    <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 17.5h7M17.5 14v7"/></svg>
+  </div>
+  <div>
+    <h1>Mamül Maliyet Sistemi</h1>
+    <p>Reçete bazlı giydirilmemiş maliyet — Ağırlıklı Ortalama & FIFO</p>
+  </div>
+</header>
+
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('recete',this)">Reçeteler</button>
+  <button class="tab" onclick="switchTab('fiyat',this)">Hammadde Fiyatları</button>
+  <button class="tab" onclick="switchTab('maliyet',this)">Mamül Maliyeti</button>
+  <button class="tab" onclick="switchTab('fifo',this)">Ticari Mal FIFO</button>
+</div>
+
+<!-- REÇETELER -->
+<div id="tab-recete" class="panel active">
+  <div class="info-box">
+    ERP'den (Logo / Netsis vb.) alınan reçete CSV'sini direkt yükle — format otomatik tanınır.<br>
+    Beklenen sütunlar: <strong>Reçete Kodu · Reçete Açıklama · Tür · Stok Kodu · Stok Açıklama · Miktar Formülü · Birim</strong><br>
+    Tür sütunu: <strong>- Giren</strong> = hammadde / ambalaj &nbsp;|&nbsp; <strong>+ Çıkan</strong> = mamül
+  </div>
+  <div class="toolbar">
+    <button class="btn primary" onclick="document.getElementById('rec-file').click()">CSV yükle</button>
+    <input type="file" id="rec-file" accept=".csv,.txt" onchange="loadRecCSV(event)">
+    <button class="btn danger" onclick="clearRec()">Temizle</button>
+  </div>
+  <div id="rec-status"></div>
+  <div id="rec-metrics" class="metrics" style="display:none"></div>
+  <div id="rec-search-wrap" class="search-wrap" style="display:none">
+    <input class="search-input" id="rec-search" placeholder="Mamül adı veya kodu ara…" oninput="renderRecList()">
+  </div>
+  <div id="rec-list"><div class="empty">Henüz reçete yüklenmedi</div></div>
+</div>
+
+<!-- FİYATLAR -->
+<div id="tab-fiyat" class="panel">
+  <div class="info-box">
+    Hammadde alış faturalarını gir. <strong>Stok kodu</strong> reçetedeki kodla birebir eşleşmeli.<br>
+    CSV formatı: <strong>stok_kodu ; stok_adi ; miktar ; birim ; birim_fiyat ; fatura_no</strong><br>
+    Virgül <strong>,</strong> veya noktalı virgül <strong>;</strong> ayırıcı — ikisi de çalışır. Ondalık için nokta veya virgül kabul edilir.
+  </div>
+  <div class="tpl-box">HA.ORG.001;Organik İnek Sütü;1000;LT;45,50;F2024001<br>AB.KVZ.320;Boru Kavanoz 320cc;500;AD;8,20;F2024002<br>HA.ORX.033;Basmati Pirinç;2000;KG;38,00;F2024001</div>
+  <div class="toolbar">
+    <button class="btn primary" onclick="document.getElementById('fiyat-file').click()">CSV yükle</button>
+    <input type="file" id="fiyat-file" accept=".csv,.txt" onchange="loadFiyatCSV(event)">
+    <button class="btn" onclick="openModal('fiyat-modal')">+ Manuel ekle</button>
+    <button class="btn danger" onclick="clearFiyat()">Temizle</button>
+  </div>
+  <div id="fiyat-status"></div>
+  <div id="fiyat-metrics" class="metrics" style="display:none"></div>
+  <div class="card">
+    <div class="card-title">Fatura girişleri — FIFO için kronolojik sıra önemlidir</div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>#</th><th>Stok Kodu</th><th>Stok Adı</th><th>Fatura</th><th style="text-align:right">Miktar</th><th>Birim</th><th style="text-align:right">Birim Fiyat</th><th style="text-align:right">Toplam</th><th></th></tr></thead>
+      <tbody id="fiyat-body"><tr><td colspan="9" class="empty">Henüz fiyat eklenmedi</td></tr></tbody>
+    </table></div>
+  </div>
+  <div class="card" id="fiyat-ozet-card" style="display:none">
+    <div class="card-title">Stok bazlı fiyat özeti</div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Stok Kodu</th><th>Stok Adı</th><th>Birim</th><th style="text-align:right">Top. Miktar</th><th style="text-align:right">Ağ. Ort. Fiyat</th><th style="text-align:right">FIFO İlk</th><th style="text-align:right">FIFO Son</th><th style="text-align:center">Katman</th></tr></thead>
+      <tbody id="fiyat-ozet-body"></tbody>
+    </table></div>
+  </div>
+</div>
+
+<!-- MALİYET -->
+<div id="tab-maliyet" class="panel">
+  <div id="maliyet-warn" class="warn-box">Önce reçete CSV'sini ve hammadde fiyatlarını gir, sonra hesapla.</div>
+  <div class="toolbar">
+    <button class="btn primary" onclick="hesapla()">Hesapla</button>
+    <button class="btn green" id="export-btn" style="display:none" onclick="exportXLSX()">Excel indir</button>
+  </div>
+  <div id="maliyet-metrics" class="metrics" style="display:none"></div>
+  <div id="maliyet-search-wrap" class="search-wrap" style="display:none">
+    <input class="search-input" id="maliyet-search" placeholder="Mamül adı veya kodu ara…" oninput="renderMaliyetList()">
+  </div>
+  <div id="maliyet-list"></div>
+</div>
+
+<!-- TİCARİ MAL FIFO -->
+<div id="tab-fifo" class="panel">
+  <div class="info-box">
+    <strong>Modül 2 — Ticari Mal FIFO</strong><br>
+    1. Alış faturalarını yükle (kronolojik sırayla) &nbsp;→&nbsp; 2. Dönem sonu stok miktarlarını yükle &nbsp;→&nbsp; 3. Hesapla<br>
+    Sonuç: Her ürün için <strong>SMM</strong> (satılan mal maliyeti) + <strong>dönem sonu stok değeri</strong> FIFO yöntemiyle
+  </div>
+  <div style="display:flex;gap:0;border-bottom:0.5px solid var(--border);margin-bottom:1.25rem">
+    <button class="tab active" style="font-size:12px;padding:7px 14px" onclick="switchFifoTab('alis',this)">Alış Faturaları</button>
+    <button class="tab" style="font-size:12px;padding:7px 14px" onclick="switchFifoTab('stok',this)">Dönem Sonu Stok</button>
+    <button class="tab" style="font-size:12px;padding:7px 14px" onclick="switchFifoTab('sonuc',this)">Sonuçlar</button>
+  </div>
+  <div id="ftab-alis" class="fpanel active">
+    <div class="tpl-box">TM001;Basmati Pirinc 1kg;500;AD;45,00;F2024001<br>TM001;Basmati Pirinc 1kg;300;AD;47,50;F2024002<br>TM002;Organik Tahin 300g;200;AD;82,00;F2024001</div>
+    <div class="toolbar">
+      <button class="btn primary" onclick="document.getElementById('fifo-alis-file').click()">CSV yukle</button>
+      <input type="file" id="fifo-alis-file" accept=".csv,.txt" onchange="loadFifoAlisCSV(event)">
+      <button class="btn" onclick="openModal('fifo-alis-modal')">+ Manuel ekle</button>
+      <button class="btn danger" onclick="clearFifoAlis()">Temizle</button>
+    </div>
+    <div id="fifo-alis-status"></div>
+    <div id="fifo-alis-metrics" class="metrics" style="display:none"></div>
+    <div class="card">
+      <div class="card-title">Alis fatura girisleri — FIFO icin kronolojik olmali</div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>#</th><th>Stok Kodu</th><th>Stok Adi</th><th>Fatura No</th><th style="text-align:right">Miktar</th><th>Birim</th><th style="text-align:right">Birim Fiyat</th><th style="text-align:right">Toplam</th><th></th></tr></thead>
+        <tbody id="fifo-alis-body"><tr><td colspan="9" class="empty">Henuz fatura eklenmedi</td></tr></tbody>
+      </table></div>
+    </div>
+    <div class="card" id="fifo-alis-ozet-card" style="display:none">
+      <div class="card-title">Urun bazli alis ozeti</div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Stok Kodu</th><th>Stok Adi</th><th>Birim</th><th style="text-align:right">Top. Alis Miktari</th><th style="text-align:right">Top. Alis Tutari</th><th style="text-align:right">Ort. Alis Fiyati</th><th style="text-align:center">Fatura Katmani</th></tr></thead>
+        <tbody id="fifo-alis-ozet-body"></tbody>
+      </table></div>
+    </div>
+  </div>
+  <div id="ftab-stok" class="fpanel">
+    <div class="info-box" style="background:var(--teal-light);border-color:var(--teal);color:var(--teal)">
+      Donem sonunda elinizde kalan stok miktarlarini girin. Stok kodu alis faturasindaki kodla eslesmelidir.<br>
+      CSV: <strong>stok_kodu ; kalan_miktar</strong>
+    </div>
+    <div class="tpl-box">TM001;120<br>TM002;45</div>
+    <div class="toolbar">
+      <button class="btn primary" onclick="document.getElementById('fifo-stok-file').click()">CSV yukle</button>
+      <input type="file" id="fifo-stok-file" accept=".csv,.txt" onchange="loadFifoStokCSV(event)">
+      <button class="btn" onclick="openModal('fifo-stok-modal')">+ Manuel ekle</button>
+      <button class="btn danger" onclick="clearFifoStok()">Temizle</button>
+    </div>
+    <div id="fifo-stok-status"></div>
+    <div class="card">
+      <div class="card-title">Donem sonu stok miktarlari</div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Stok Kodu</th><th>Stok Adi</th><th style="text-align:right">Kalan Miktar</th><th>Birim</th><th></th></tr></thead>
+        <tbody id="fifo-stok-body"><tr><td colspan="5" class="empty">Henuz stok miktari girilmedi</td></tr></tbody>
+      </table></div>
+    </div>
+  </div>
+  <div id="ftab-sonuc" class="fpanel">
+    <div id="fifo-sonuc-warn" class="warn-box">Once alis faturalarini ve donem sonu stok miktarlarini gir, sonra hesapla.</div>
+    <div class="toolbar">
+      <button class="btn primary" onclick="hesaplaFifo()">Hesapla</button>
+      <button class="btn green" id="fifo-export-btn" style="display:none" onclick="exportFifoXLSX()">Excel indir</button>
+    </div>
+    <div id="fifo-sonuc-metrics" class="metrics" style="display:none"></div>
+    <div class="card" id="fifo-sonuc-card" style="display:none">
+      <div class="card-title">FIFO Stok Değerleme Sonuçları</div>
+      <div class="table-wrap"><table>
+        <thead><tr>
+          <th>Stok Kodu</th><th>Stok Adı</th><th>Birim</th>
+          <th style="text-align:right">Kalan Miktar</th>
+          <th style="text-align:right">FIFO Birim Fiyat</th>
+          <th style="text-align:right">Stok Değeri (₺)</th>
+          <th style="text-align:right">Katman Sayısı</th>
+          <th></th>
+        </tr></thead>
+        <tbody id="fifo-sonuc-body"></tbody>
+      </table></div>
+    </div>
+    <div class="card" id="fifo-detay-card" style="display:none">
+      <div class="card-title" id="fifo-detay-baslik">FIFO Katman Detayi</div>
+      <div id="fifo-detay-icerik"></div>
+    </div>
+  </div>
+</div>
+
+</div><!-- /container -->
+
+<!-- FIYAT MODAL -->
+<div id="fiyat-modal" class="overlay" onclick="overlayClick(event,'fiyat-modal')">
+<div class="modal" onclick="event.stopPropagation()">
+  <h3>Hammadde fiyatı ekle</h3>
+  <div class="frow"><label>Stok kodu</label><input class="finput" id="mf-kod" placeholder="HA.ORG.001" list="stok-dl" autocomplete="off"></div>
+  <div class="frow"><label>Stok adı</label><input class="finput" id="mf-adi" placeholder="Organik İnek Sütü"></div>
+  <div class="frow"><label>Fatura no</label><input class="finput" id="mf-fatura" placeholder="F2024001"></div>
+  <div class="frow"><label>Miktar</label><input class="finput" id="mf-miktar" type="number" step="0.001" placeholder="1000"></div>
+  <div class="frow"><label>Birim</label>
+    <select class="finput" id="mf-birim"><option>KG</option><option>LT</option><option>AD</option><option>M</option><option>GR</option><option>TON</option></select>
+  </div>
+  <div class="frow"><label>Birim fiyat (₺)</label><input class="finput" id="mf-fiyat" type="number" step="0.0001" placeholder="45.50"></div>
+  <div class="modal-footer">
+    <button class="btn" onclick="closeModal('fiyat-modal')">İptal</button>
+    <button class="btn primary" onclick="addFiyatManual()">Ekle</button>
+  </div>
+</div></div>
+
+<datalist id="stok-dl"></datalist>
+
+<script>
+// ─── VERİ ───────────────────────────────────────────────────
+var recData   = {};
+var fiyatData = [];
+var calcData  = [];
+
+try{var _a=localStorage.getItem('rec_v5');  if(_a)recData   =JSON.parse(_a)}catch(e){}
+try{var _b=localStorage.getItem('fiyat_v5');if(_b)fiyatData=JSON.parse(_b)}catch(e){}
+
+function saveRec()   {try{localStorage.setItem('rec_v5',  JSON.stringify(recData))  }catch(e){}}
+function saveFiyat() {try{localStorage.setItem('fiyat_v5',JSON.stringify(fiyatData))}catch(e){}}
+
+// ─── FORMAT ─────────────────────────────────────────────────
+function fmt(n){return(+n||0).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function fmtN(n,d){return(+n||0).toLocaleString('tr-TR',{minimumFractionDigits:0,maximumFractionDigits:d||4});}
+function fmtCSV(n){return(+n||0).toFixed(4).replace('.',',');}  // Türkçe ondalık
+function parseSayi(s){if(!s&&s!==0)return 0; return parseFloat(String(s).trim().replace(/\./g,'').replace(',','.'))||0;}
+
+// ─── TAB ────────────────────────────────────────────────────
+function switchTab(id, btn){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('tab-'+id).classList.add('active');
+}
+
+// ─── MODAL ──────────────────────────────────────────────────
+function openModal(id) {document.getElementById(id).classList.add('open');}
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+function overlayClick(e,id){if(e.target===document.getElementById(id))closeModal(id);}
+
+// ─── STATUS ─────────────────────────────────────────────────
+function setStatus(id,msg,type){
+  var el=document.getElementById(id);
+  if(!msg){el.style.display='none';return;}
+  el.className=type+'-box'; el.innerHTML=msg; el.style.display='block';
+}
+
+// ─── CSV PARSER (BOM + \r\n + encoding safe) ────────────────
+function parseCSV(text){
+  // BOM temizle
+  text = text.replace(/^\uFEFF/,'').replace(/^\xEF\xBB\xBF/,'');
+  var lines = text.split(/\r\n|\r|\n/).map(l=>l.trim()).filter(l=>l.length>0);
+  if(!lines.length) return [];
+  // Ayırıcı tespiti
+  var scnt = (lines[0].match(/;/g)||[]).length;
+  var ccnt = (lines[0].match(/,/g)||[]).length;
+  var sep  = scnt >= ccnt ? ';' : ',';
+  return lines.map(line=>{
+    var cols=[],cur='',inQ=false;
+    for(var i=0;i<line.length;i++){
+      var c=line[i];
+      if((c==='"'||c==="'")&&!inQ){inQ=true;}
+      else if((c==='"'||c==="'")&&inQ){inQ=false;}
+      else if(c===sep&&!inQ){cols.push(cur.trim());cur='';}
+      else cur+=c;
+    }
+    cols.push(cur.trim());
+    return cols;
+  });
+}
+
+// ─── BADGE ──────────────────────────────────────────────────
+function stokBadge(kod){
+  if(!kod) return '';
+  if(kod.startsWith('HA.')) return '<span class="badge green">HA</span>';
+  if(kod.startsWith('AB.')) return '<span class="badge blue">AB</span>';
+  if(kod.startsWith('YM.')) return '<span class="badge purple">YM</span>';
+  return '<span class="badge gray">'+kod.split('.')[0]+'</span>';
+}
+
+// ─── HESAPLAMA ───────────────────────────────────────────────
+function getOrt(){
+  var o={};
+  fiyatData.forEach(r=>{
+    if(!o[r.kod])o[r.kod]={m:0,t:0};
+    o[r.kod].m += +r.miktar;
+    o[r.kod].t += +r.miktar * +r.fiyat;
+  });
+  var out={};
+  Object.keys(o).forEach(k=>out[k]=o[k].t/o[k].m);
+  return out;
+}
+function getLayers(){
+  var out={};
+  fiyatData.forEach(r=>{
+    if(!out[r.kod])out[r.kod]=[];
+    out[r.kod].push({miktar:+r.miktar,fiyat:+r.fiyat,fatura:r.fatura,kalan:+r.miktar});
+  });
+  return out;
+}
+function fifoTuket(layers,kod,ihtiyac){
+  if(!layers[kod])return{maliyet:0,eksik:ihtiyac,katmanlar:[]};
+  var kalan=ihtiyac,maliyet=0,katmanlar=[];
+  layers[kod].forEach(l=>{
+    if(kalan<0.000001)return;
+    var al=Math.min(l.kalan,kalan);
+    maliyet+=al*l.fiyat; l.kalan-=al; kalan-=al;
+    if(al>0.000001) katmanlar.push({fatura:l.fatura,fiyat:l.fiyat,miktar:al,tutar:al*l.fiyat});
+  });
+  return{maliyet,eksik:kalan,katmanlar};
+}
+
+// ─── REÇETE YÜKLEMESİ ───────────────────────────────────────
+function loadRecCSV(e){
+  var file=e.target.files[0]; if(!file)return;
+  var reader=new FileReader();
+  reader.onload=function(ev){
+    try{
+      var rows=parseCSV(ev.target.result);
+      // Başlık satırını bul
+      var hIdx=-1;
+      for(var i=0;i<Math.min(rows.length,5);i++){
+        var r=rows[i].join('').toLowerCase();
+        if((r.includes('reçete')||r.includes('recete'))&&r.includes('stok')){hIdx=i;break;}
+      }
+      var c={rk:0,ra:1,tur:2,sk:3,sa:4,mkt:5,br:6};
+      if(hIdx>=0){
+        rows[hIdx].forEach((h,i)=>{
+          var n=h.toLowerCase().replace(/[\s\-_]/g,'');
+          if(n.includes('reçetekodu')||n.includes('recetekodu'))c.rk=i;
+          else if(n.includes('reçeteaç')||n.includes('receteac')||n.includes('reçete')||n.includes('recete'))c.ra=i;
+          else if(n.includes('tür')||n.includes('tur'))c.tur=i;
+          else if(n.includes('stokkodu'))c.sk=i;
+          else if(n.includes('stokac')||n.includes('stokad'))c.sa=i;
+          else if(n.includes('miktar'))c.mkt=i;
+          else if(n.includes('birim'))c.br=i;
+        });
+      }
+      var tmp={};
+      for(var i=hIdx+1;i<rows.length;i++){
+        var p=rows[i]; if(p.length<4)continue;
+        var rk=(p[c.rk]||'').trim();
+        var ra=(p[c.ra]||'').trim();
+        var tur=(p[c.tur]||'').trim();
+        var sk=(p[c.sk]||'').trim();
+        var sa=(p[c.sa]||'').trim();
+        var mkt=parseSayi(p[c.mkt]);
+        var br=(p[c.br]||'').trim();
+        if(!rk||!sk)continue;
+        if(!tmp[rk])tmp[rk]={kod:rk,adi:ra,mamulKodu:'',mamulAdi:'',girenler:[]};
+        if(tur.includes('ıkan')||tur.includes('ikan')||tur.includes('+')){
+          tmp[rk].mamulKodu=sk; tmp[rk].mamulAdi=sa;
+        } else if(tur.includes('iren')||tur.includes('-')){
+          if(mkt>0) tmp[rk].girenler.push({stokKodu:sk,stokAdi:sa,miktar:mkt,birim:br});
+        }
+      }
+      recData=tmp; saveRec();
+      var ms=Object.keys(recData).length;
+      var gs=Object.values(recData).reduce((a,r)=>a+r.girenler.length,0);
+      setStatus('rec-status',ms+' mamül, '+gs+' bileşen satırı yüklendi.','ok');
+      renderRecMetrics(); renderRecList(); updateStokDL();
+      e.target.value='';
+    }catch(err){setStatus('rec-status','Hata: '+err.message,'err');}
+  };
+  // latin-1 ile oku — ERP çıktıları genellikle bu encoding'de
+  reader.readAsText(file,'windows-1254');
+}
+
+function clearRec(){
+  recData={}; saveRec(); renderRecList();
+  setStatus('rec-status','','ok');
+  document.getElementById('rec-metrics').style.display='none';
+  document.getElementById('rec-search-wrap').style.display='none';
+}
+
+function renderRecMetrics(){
+  var keys=Object.keys(recData); if(!keys.length)return;
+  var gs=keys.reduce((a,k)=>a+recData[k].girenler.length,0);
+  var haSet=new Set(keys.flatMap(k=>recData[k].girenler.filter(g=>g.stokKodu.startsWith('HA.')).map(g=>g.stokKodu)));
+  document.getElementById('rec-metrics').style.display='grid';
+  document.getElementById('rec-metrics').innerHTML=`
+    <div class="metric"><div class="metric-label">Mamül sayısı</div><div class="metric-val" style="color:var(--purple)">${keys.length}</div></div>
+    <div class="metric"><div class="metric-label">Bileşen satırı</div><div class="metric-val">${gs}</div></div>
+    <div class="metric"><div class="metric-label">Farklı hammadde</div><div class="metric-val" style="color:var(--teal)">${haSet.size}</div></div>`;
+  document.getElementById('rec-search-wrap').style.display='block';
+}
+
+function renderRecList(){
+  var el=document.getElementById('rec-list');
+  var keys=Object.keys(recData);
+  if(!keys.length){el.innerHTML='<div class="empty">Henüz reçete yüklenmedi</div>';return;}
+  var q=(document.getElementById('rec-search')||{}).value||'';
+  var filtered=keys.filter(k=>{
+    if(!q)return true;
+    var r=recData[k];
+    return [r.adi,r.kod,r.mamulAdi,r.mamulKodu].some(v=>v&&v.toLowerCase().includes(q.toLowerCase()));
+  });
+  if(!filtered.length){el.innerHTML='<div class="empty">Eşleşen mamül bulunamadı</div>';return;}
+  var ort=getOrt();
+  el.innerHTML=filtered.map((k,idx)=>{
+    var r=recData[k];
+    var bm=r.girenler.reduce((a,g)=>a+g.miktar*(ort[g.stokKodu]||0),0);
+    var eksik=r.girenler.some(g=>!ort[g.stokKodu]);
+    return `<div class="rec-card" onclick="toggleCard(this)">
+      <div class="rec-header">
+        <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:0">
+          <span class="badge purple mono">${r.mamulKodu||r.kod}</span>
+          <span style="font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${r.mamulAdi||r.adi}</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
+          <span class="badge gray">${r.girenler.length} bileşen</span>
+          ${bm>0?`<span class="badge green">${fmt(bm)} ₺</span>`:eksik?'<span class="badge amber">Fiyat eksik</span>':''}
+          <span class="chevron">▾</span>
+        </div>
+      </div>
+      <div class="rec-body">
+        <div class="table-wrap"><table>
+          <thead><tr><th>Tür</th><th>Stok Kodu</th><th>Stok Adı</th><th style="text-align:right">Miktar</th><th>Birim</th>${fiyatData.length?'<th style="text-align:right">Ort. Fiyat</th><th style="text-align:right">Maliyet</th>':''}</tr></thead>
+          <tbody>${r.girenler.map(g=>{
+            var fp=ort[g.stokKodu]||0;
+            return `<tr>
+              <td>${stokBadge(g.stokKodu)}</td>
+              <td class="mono">${g.stokKodu}</td>
+              <td>${g.stokAdi}</td>
+              <td style="text-align:right">${fmtN(g.miktar)}</td>
+              <td>${g.birim}</td>
+              ${fiyatData.length?`<td style="text-align:right">${fp?fmt(fp)+' ₺':'<span style="color:var(--red);font-size:11px">—</span>'}</td><td style="text-align:right">${fp?fmt(g.miktar*fp)+' ₺':''}</td>`:''}
+            </tr>`;
+          }).join('')}</tbody>
+        </table></div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function toggleCard(el){
+  el.classList.toggle('open');
+}
+
+// ─── FİYAT ──────────────────────────────────────────────────
+function updateStokDL(){
+  var dl=document.getElementById('stok-dl');
+  var kodlar=new Set();
+  Object.values(recData).forEach(r=>r.girenler.forEach(g=>kodlar.add(g.stokKodu)));
+  dl.innerHTML=[...kodlar].map(k=>`<option value="${k}">`).join('');
+}
+
+function renderFiyatTable(){
+  var tbody=document.getElementById('fiyat-body');
+  if(!fiyatData.length){
+    tbody.innerHTML='<tr><td colspan="9" class="empty">Henüz fiyat eklenmedi</td></tr>';
+    document.getElementById('fiyat-metrics').style.display='none';
+    document.getElementById('fiyat-ozet-card').style.display='none';
+    return;
+  }
+  tbody.innerHTML=fiyatData.map((r,i)=>`<tr>
+    <td style="color:var(--text-ter);font-size:11px">${i+1}</td>
+    <td>${stokBadge(r.kod)} <span class="mono">${r.kod}</span></td>
+    <td>${r.adi}</td><td>${r.fatura}</td>
+    <td style="text-align:right">${fmtN(r.miktar)}</td><td>${r.birim}</td>
+    <td style="text-align:right">${fmt(r.fiyat)} ₺</td>
+    <td style="text-align:right">${fmt(+r.miktar*+r.fiyat)} ₺</td>
+    <td><button class="del-btn" onclick="delFiyat(${i})">×</button></td>
+  </tr>`).join('');
+
+  var ort=getOrt(); var layers=getLayers();
+  var kodlar=[...new Set(fiyatData.map(r=>r.kod))];
+  var fN={},fB={};
+  fiyatData.forEach(r=>{fN[r.kod]=r.adi;fB[r.kod]=r.birim;});
+  document.getElementById('fiyat-ozet-body').innerHTML=kodlar.map(k=>{
+    var lyr=layers[k]||[];
+    var topM=fiyatData.filter(r=>r.kod===k).reduce((a,r)=>a+(+r.miktar),0);
+    return `<tr>
+      <td>${stokBadge(k)} <span class="mono">${k}</span></td>
+      <td>${fN[k]}</td><td>${fB[k]}</td>
+      <td style="text-align:right">${fmtN(topM)}</td>
+      <td style="text-align:right;color:var(--purple);font-weight:600">${fmt(ort[k])} ₺</td>
+      <td style="text-align:right;color:var(--blue)">${lyr[0]?fmt(lyr[0].fiyat)+' ₺':'—'}</td>
+      <td style="text-align:right;color:var(--blue)">${lyr.length?fmt(lyr[lyr.length-1].fiyat)+' ₺':'—'}</td>
+      <td style="text-align:center">${lyr.length}</td>
+    </tr>`;
+  }).join('');
+  document.getElementById('fiyat-ozet-card').style.display='block';
+
+  var topT=fiyatData.reduce((a,r)=>a+(+r.miktar*+r.fiyat),0);
+  document.getElementById('fiyat-metrics').style.display='grid';
+  document.getElementById('fiyat-metrics').innerHTML=`
+    <div class="metric"><div class="metric-label">Fatura satırı</div><div class="metric-val">${fiyatData.length}</div></div>
+    <div class="metric"><div class="metric-label">Stok çeşidi</div><div class="metric-val">${kodlar.length}</div></div>
+    <div class="metric"><div class="metric-label">Toplam tutar</div><div class="metric-val" style="color:var(--purple)">${fmt(topT)} ₺</div></div>`;
+  renderRecList();
+}
+
+function delFiyat(i){fiyatData.splice(i,1);saveFiyat();renderFiyatTable();}
+function clearFiyat(){
+  fiyatData=[];saveFiyat();renderFiyatTable();
+}
+function addFiyatManual(){
+  var kod=document.getElementById('mf-kod').value.trim();
+  var adi=document.getElementById('mf-adi').value.trim();
+  var fatura=document.getElementById('mf-fatura').value.trim()||'-';
+  var miktar=parseSayi(document.getElementById('mf-miktar').value);
+  var birim=document.getElementById('mf-birim').value;
+  var fiyat=parseSayi(document.getElementById('mf-fiyat').value);
+  if(!kod||!adi||!miktar||!fiyat){alert('Stok kodu, ad, miktar ve fiyat zorunludur.');return;}
+  fiyatData.push({kod,adi,fatura,miktar,birim,fiyat});
+  saveFiyat();renderFiyatTable();closeModal('fiyat-modal');
+  ['mf-kod','mf-adi','mf-fatura','mf-miktar','mf-fiyat'].forEach(id=>document.getElementById(id).value='');
+}
+function loadFiyatCSV(e){
+  var file=e.target.files[0];if(!file)return;
+  var reader=new FileReader();
+  reader.onload=function(ev){
+    try{
+      var rows=parseCSV(ev.target.result);
+      var added=0,skipped=0;
+      var start=(rows.length&&isNaN(parseSayi(rows[0][2])))?1:0;
+      rows.slice(start).forEach(p=>{
+        if(p.length<5){skipped++;return;}
+        var kod=p[0].trim(),adi=(p[1]||'').trim();
+        var miktar=parseSayi(p[2]),birim=(p[3]||'').trim();
+        var fiyat=parseSayi(p[4]),fatura=(p[5]||'-').trim();
+        if(!kod||!miktar||!fiyat){skipped++;return;}
+        fiyatData.push({kod,adi:adi||kod,miktar,birim,fiyat,fatura});added++;
+      });
+      saveFiyat();renderFiyatTable();e.target.value='';
+      setStatus('fiyat-status',added+' satır yüklendi'+(skipped?' ('+skipped+' atlandı)':'')+ '.','ok');
+    }catch(err){setStatus('fiyat-status','Hata: '+err.message,'err');}
+  };
+  reader.readAsText(file,'windows-1254');
+}
+
+// ─── MALİYET HESABI ──────────────────────────────────────────
+function hesapla(){
+  var ort=getOrt();
+  var keys=Object.keys(recData);
+  if(!keys.length){alert('Önce reçete yükle.');return;}
+  calcData=keys.map(k=>{
+    var r=recData[k];
+    var layers=getLayers();
+    var ortItems=r.girenler.map(g=>({
+      ...g,fp:ort[g.stokKodu]||0,
+      maliyet:g.miktar*(ort[g.stokKodu]||0),
+      eksik:!ort[g.stokKodu]
+    }));
+    var ortBirim=ortItems.reduce((a,it)=>a+it.maliyet,0);
+    var fifoItems=r.girenler.map(g=>{
+      var res=fifoTuket(layers,g.stokKodu,g.miktar);
+      return{...g,maliyet:res.maliyet,eksik:res.eksik>0.00001,katmanlar:res.katmanlar};
+    });
+    var fifoBirim=fifoItems.reduce((a,it)=>a+it.maliyet,0);
+    var eksikSayisi=ortItems.filter(i=>i.eksik).length;
+    return{k,r,ortItems,ortBirim,fifoItems,fifoBirim,fark:fifoBirim-ortBirim,eksikSayisi};
+  });
+
+  document.getElementById('maliyet-warn').style.display='none';
+  document.getElementById('export-btn').style.display='inline-block';
+  document.getElementById('maliyet-search-wrap').style.display='block';
+
+  var tam=calcData.filter(r=>r.eksikSayisi===0).length;
+  document.getElementById('maliyet-metrics').style.display='grid';
+  document.getElementById('maliyet-metrics').innerHTML=`
+    <div class="metric"><div class="metric-label">Toplam mamül</div><div class="metric-val">${calcData.length}</div></div>
+    <div class="metric"><div class="metric-label">Tam hesaplanan</div><div class="metric-val" style="color:var(--teal)">${tam}</div></div>
+    <div class="metric"><div class="metric-label">Eksik fiyatlı</div><div class="metric-val" style="color:${calcData.length-tam>0?'var(--red)':'var(--teal)'}">${calcData.length-tam}</div></div>`;
+  renderMaliyetList();
+}
+
+function renderMaliyetList(){
+  var el=document.getElementById('maliyet-list');
+  if(!calcData.length){el.innerHTML='<div class="empty">Henüz hesaplanmadı</div>';return;}
+  var q=(document.getElementById('maliyet-search')||{}).value||'';
+  var list=calcData.filter(row=>{
+    if(!q)return true;
+    return [row.r.adi,row.r.mamulAdi,row.r.mamulKodu,row.r.kod].some(v=>v&&v.toLowerCase().includes(q.toLowerCase()));
+  });
+  if(!list.length){el.innerHTML='<div class="empty">Eşleşen mamül bulunamadı</div>';return;}
+  el.innerHTML=list.map((row,idx)=>{
+    var eksikBadge=row.eksikSayisi>0?`<span class="badge red">${row.eksikSayisi} eksik</span>`:'<span class="badge green">Tam</span>';
+    return `<div class="rec-card" data-idx="${idx}" onclick="toggleCard(this)">
+      <div class="rec-header">
+        <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:0">
+          <span class="badge purple mono">${row.r.mamulKodu||row.r.kod}</span>
+          <span style="font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${row.r.mamulAdi||row.r.adi}</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
+          ${eksikBadge}
+          <span style="font-size:12px;color:var(--purple);font-weight:600">${fmt(row.ortBirim)} ₺</span>
+          <span style="font-size:11px;color:var(--text-ter)">ort.</span>
+          <span style="font-size:12px;color:var(--blue);font-weight:600">${fmt(row.fifoBirim)} ₺</span>
+          <span style="font-size:11px;color:var(--text-ter)">FIFO</span>
+          <span class="chevron">▾</span>
+        </div>
+      </div>
+      <div class="rec-body">
+        <div style="display:flex;gap:8px;margin-bottom:.75rem;flex-wrap:wrap">
+          <button class="btn sm" onclick="event.stopPropagation();setDetay('${row.k}','ort',this)">Ağ. Ort. Detay</button>
+          <button class="btn sm" onclick="event.stopPropagation();setDetay('${row.k}','fifo',this)">FIFO Detay</button>
+          <button class="btn sm" onclick="event.stopPropagation();setDetay('${row.k}','her',this)">İkisi Birden</button>
+        </div>
+        <div class="detay-area"></div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function setDetay(k, mode, btn){
+  var row=calcData.find(r=>r.k===k); if(!row)return;
+  // Butona en yakın .rec-card'ı bul
+  var card=btn.closest('.rec-card');
+  var area=card.querySelector('.detay-area');
+  var html='';
+  if(mode==='ort'||mode==='her'){
+    html+=`<div class="detail-header purple">Ağırlıklı ortalama</div>
+    <div class="table-wrap" style="margin-bottom:1rem"><table>
+      <thead><tr><th>Tür</th><th>Stok Kodu</th><th>Stok Adı</th><th style="text-align:right">Miktar</th><th>Birim</th><th style="text-align:right">Ort. Fiyat</th><th style="text-align:right">Maliyet</th></tr></thead>
+      <tbody>${row.ortItems.map(it=>`<tr>
+        <td>${stokBadge(it.stokKodu)}</td>
+        <td class="mono">${it.stokKodu}</td><td>${it.stokAdi}</td>
+        <td style="text-align:right">${fmtN(it.miktar)}</td><td>${it.birim}</td>
+        <td style="text-align:right">${it.fp?fmt(it.fp)+' ₺':'<span style="color:var(--red);font-size:11px">fiyat yok</span>'}</td>
+        <td style="text-align:right">${fmt(it.maliyet)} ₺</td>
+      </tr>`).join('')}
+      <tr style="border-top:2px solid var(--border-med)">
+        <td colspan="6" style="text-align:right;font-weight:600">Birim maliyet</td>
+        <td style="text-align:right;font-weight:600;color:var(--purple)">${fmt(row.ortBirim)} ₺</td>
+      </tr></tbody>
+    </table></div>`;
+  }
+  if(mode==='fifo'||mode==='her'){
+    html+=`<div class="detail-header blue">FIFO</div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Tür</th><th>Stok Kodu</th><th>Stok Adı</th><th style="text-align:right">Miktar</th><th style="text-align:right">FIFO Maliyet</th><th>Katman detayı</th></tr></thead>
+      <tbody>${row.fifoItems.map(it=>`<tr>
+        <td>${stokBadge(it.stokKodu)}</td>
+        <td class="mono">${it.stokKodu}</td><td>${it.stokAdi}</td>
+        <td style="text-align:right">${fmtN(it.miktar)}</td>
+        <td style="text-align:right">${fmt(it.maliyet)} ₺</td>
+        <td>${it.katmanlar.map(kd=>`<div class="fifo-layer"><span>${kd.fatura} · ${fmt(kd.fiyat)} ₺ × ${fmtN(kd.miktar)}</span><span>${fmt(kd.tutar)} ₺</span></div>`).join('')||'<span style="color:var(--red);font-size:11px">Stok yok</span>'}</td>
+      </tr>`).join('')}
+      <tr style="border-top:2px solid var(--border-med)">
+        <td colspan="4" style="text-align:right;font-weight:600">Birim maliyet</td>
+        <td style="text-align:right;font-weight:600;color:var(--blue)">${fmt(row.fifoBirim)} ₺</td><td></td>
+      </tr></tbody>
+    </table></div>`;
+    if(mode==='her'){
+      var fd=row.fifoBirim-row.ortBirim;
+      html+=`<div class="diff-info">Fark (FIFO − Ort.): <strong style="color:${fd>0.005?'var(--red)':fd<-0.005?'var(--teal)':'inherit'}">${fmt(fd)} ₺</strong>
+        — ${Math.abs(fd)<0.01?'Yöntem farkı yok.':fd>0?'FIFO daha pahalı — fiyat artış trendi.':'FIFO daha ucuz — fiyat düşüş trendi.'}</div>`;
+    }
+  }
+  area.innerHTML=html;
+  card.classList.add('open');
+}
+
+// ─── CSV İNDİR ───────────────────────────────────────────────
+// ═══════════════════════════════════════════════════════
+// XLSX EXPORT — MODÜL 1: MAMÜL MALİYETİ
+// ═══════════════════════════════════════════════════════
+function exportXLSX(){
+  if(!calcData.length){alert('Önce hesapla.');return;}
+  var wb = XLSX.utils.book_new();
+  var tarih = new Date().toISOString().slice(0,10);
+
+  // ── Stil yardımcıları ──
+  function hdr(v){return {v:v, t:'s', s:{font:{bold:true}, fill:{fgColor:{rgb:'EEF0FA'}}, border:{bottom:{style:'thin',color:{rgb:'534AB7'}}}}};}
+  function baslik(v){return {v:v, t:'s', s:{font:{bold:true,sz:12,color:{rgb:'26215C'}}}};}
+  function sayi(n){return {v:+n||0, t:'n', s:{numFmt:'#,##0.0000'}};}
+  function tutar(n){return {v:+n||0, t:'n', s:{numFmt:'#,##0.00\\ ₺'}};}
+  function metin(v){return {v:v||'', t:'s'};}
+  function gri(v){return {v:v||'', t:'s', s:{font:{color:{rgb:'888780'}}}};}
+  function toplam(n){return {v:+n||0, t:'n', s:{numFmt:'#,##0.00\\ ₺', font:{bold:true}, fill:{fgColor:{rgb:'E1F5EE'}}}};}
+  function eksik(v){return {v:v||'', t:'s', s:{font:{color:{rgb:'A32D2D'}}}};}
+
+  // ────────────────────────────────────────────────────
+  // SAYFA 1: ÖZET
+  // ────────────────────────────────────────────────────
+  var ws1 = {};
+  var r=0;
+
+  // Rapor başlığı
+  ws1[XLSX.utils.encode_cell({r:r,c:0})] = baslik('MAMÜL MALİYET ÖZETİ'); r++;
+  ws1[XLSX.utils.encode_cell({r:r,c:0})] = metin('Tarih: '+tarih+'   Mamül sayısı: '+calcData.length); r++;
+  r++; // boş satır
+
+  // Başlık satırı
+  var h1=['Mamül Kodu','Mamül Adı','Bileşen Sayısı','Ağ.Ort. Birim Maliyet (₺)','FIFO Birim Maliyet (₺)','Fark (₺)','Durum'];
+  h1.forEach((h,c)=>{ ws1[XLSX.utils.encode_cell({r:r,c:c})] = hdr(h); }); r++;
+
+  // Veri satırları
+  calcData.forEach(d=>{
+    var durum = d.eksikSayisi>0 ? d.eksikSayisi+' bileşende fiyat eksik' : 'Tam';
+    var satir = [
+      metin(d.r.mamulKodu||d.r.kod),
+      metin(d.r.mamulAdi||d.r.adi),
+      {v:d.r.girenler.length, t:'n'},
+      tutar(d.ortBirim),
+      tutar(d.fifoBirim),
+      tutar(d.fark),
+      d.eksikSayisi>0 ? eksik(durum) : metin(durum)
+    ];
+    satir.forEach((cell,c)=>{ ws1[XLSX.utils.encode_cell({r:r,c:c})] = cell; });
+    r++;
+  });
+
+  // Ortalama satırı
+  var topOrt  = calcData.reduce((a,d)=>a+d.ortBirim,0)/calcData.length;
+  var topFifo = calcData.reduce((a,d)=>a+d.fifoBirim,0)/calcData.length;
+  [gri(''),gri('Ortalama birim maliyet'),gri(''),toplam(topOrt),toplam(topFifo),gri(''),gri('')].forEach((cell,c)=>{
+    ws1[XLSX.utils.encode_cell({r:r,c:c})] = cell;
+  }); r++;
+
+  ws1['!ref'] = XLSX.utils.encode_range({s:{r:0,c:0},e:{r:r,c:6}});
+  ws1['!cols'] = [{wch:18},{wch:35},{wch:12},{wch:22},{wch:22},{wch:12},{wch:25}];
+  XLSX.utils.book_append_sheet(wb, ws1, 'Özet');
+
+  // ────────────────────────────────────────────────────
+  // SAYFA 2: BİLEŞEN DETAYI — AĞ.ORT.
+  // ────────────────────────────────────────────────────
+  var ws2 = {};
+  r=0;
+  ws2[XLSX.utils.encode_cell({r:r,c:0})] = baslik('BİLEŞEN DETAYI — AĞIRLIKLI ORTALAMA'); r++; r++;
+  var h2=['Mamül Kodu','Mamül Adı','Stok Kodu','Stok Adı','Birim','Miktar/Birim','Ort.Fiyat (₺)','Bileşen Maliyet (₺)','Mamül Toplam (₺)'];
+  h2.forEach((h,c)=>{ ws2[XLSX.utils.encode_cell({r:r,c:c})] = hdr(h); }); r++;
+
+  calcData.forEach(d=>{
+    var n=d.ortItems.length;
+    d.ortItems.forEach((it,i)=>{
+      var satir=[
+        i===0 ? metin(d.r.mamulKodu||d.r.kod) : gri(''),
+        i===0 ? metin(d.r.mamulAdi||d.r.adi)  : gri(''),
+        metin(it.stokKodu),
+        metin(it.stokAdi),
+        metin(it.birim),
+        sayi(it.miktar),
+        it.fp ? tutar(it.fp) : eksik('FİYAT YOK'),
+        tutar(it.maliyet),
+        i===n-1 ? toplam(d.ortBirim) : metin('')
+      ];
+      satir.forEach((cell,c)=>{ ws2[XLSX.utils.encode_cell({r:r,c:c})] = cell; });
+      r++;
+    });
+    r++; // mamüller arası boş satır
+  });
+
+  ws2['!ref'] = XLSX.utils.encode_range({s:{r:0,c:0},e:{r:r,c:8}});
+  ws2['!cols'] = [{wch:18},{wch:35},{wch:18},{wch:35},{wch:6},{wch:12},{wch:16},{wch:20},{wch:20}];
+  XLSX.utils.book_append_sheet(wb, ws2, 'Bileşen Detay (Ort.)');
+
+  // ────────────────────────────────────────────────────
+  // SAYFA 3: BİLEŞEN DETAYI — FIFO
+  // ────────────────────────────────────────────────────
+  var ws3 = {};
+  r=0;
+  ws3[XLSX.utils.encode_cell({r:r,c:0})] = baslik('BİLEŞEN DETAYI — FIFO'); r++; r++;
+  var h3=['Mamül Kodu','Mamül Adı','Stok Kodu','Stok Adı','Birim','Miktar/Birim','FIFO Maliyet (₺)','Fatura No','Katman Fiyat (₺)','Katman Miktar','Katman Tutar (₺)','Mamül Toplam (₺)'];
+  h3.forEach((h,c)=>{ ws3[XLSX.utils.encode_cell({r:r,c:c})] = hdr(h); }); r++;
+
+  calcData.forEach(d=>{
+    var n=d.fifoItems.length;
+    d.fifoItems.forEach((it,i)=>{
+      if(!it.katmanlar.length){
+        var satir=[
+          (i===0)?metin(d.r.mamulKodu||d.r.kod):gri(''),
+          (i===0)?metin(d.r.mamulAdi||d.r.adi):gri(''),
+          metin(it.stokKodu), metin(it.stokAdi), metin(it.birim),
+          sayi(it.miktar), tutar(it.maliyet),
+          eksik('FİYAT/STOK YOK'),metin(''),metin(''),metin(''),
+          (i===n-1)?toplam(d.fifoBirim):metin('')
+        ];
+        satir.forEach((cell,c)=>{ ws3[XLSX.utils.encode_cell({r:r,c:c})] = cell; });
+        r++;
+      } else {
+        it.katmanlar.forEach((kd,ki)=>{
+          var satir=[
+            (i===0&&ki===0)?metin(d.r.mamulKodu||d.r.kod):gri(''),
+            (i===0&&ki===0)?metin(d.r.mamulAdi||d.r.adi):gri(''),
+            ki===0?metin(it.stokKodu):gri(''),
+            ki===0?metin(it.stokAdi):gri(''),
+            ki===0?metin(it.birim):gri(''),
+            ki===0?sayi(it.miktar):metin(''),
+            ki===0?tutar(it.maliyet):metin(''),
+            metin(kd.fatura),
+            tutar(kd.fiyat),
+            sayi(kd.miktar),
+            tutar(kd.tutar),
+            (i===n-1&&ki===it.katmanlar.length-1)?toplam(d.fifoBirim):metin('')
+          ];
+          satir.forEach((cell,c)=>{ ws3[XLSX.utils.encode_cell({r:r,c:c})] = cell; });
+          r++;
+        });
+      }
+    });
+    r++;
+  });
+
+  ws3['!ref'] = XLSX.utils.encode_range({s:{r:0,c:0},e:{r:r,c:11}});
+  ws3['!cols'] = [{wch:18},{wch:30},{wch:18},{wch:30},{wch:6},{wch:12},{wch:18},{wch:14},{wch:16},{wch:12},{wch:16},{wch:18}];
+  XLSX.utils.book_append_sheet(wb, ws3, 'Bileşen Detay (FIFO)');
+
+  XLSX.writeFile(wb, 'mamul_maliyet_'+tarih+'.xlsx');
+}
+
+// ═══════════════════════════════════════════════════════
+// XLSX EXPORT — MODÜL 2: TİCARİ MAL FIFO
+// ═══════════════════════════════════════════════════════
+
+// ═══════════════════════════════════════════════════════
+// MODÜL 2 — TİCARİ MAL FIFO
+// ═══════════════════════════════════════════════════════
+var fifoAlisData = [];
+var fifoStokData = {};
+var fifoCalcData = [];
+
+try{var _fc=localStorage.getItem('fifo_alis_v1');if(_fc)fifoAlisData=JSON.parse(_fc)}catch(e){}
+try{var _fd=localStorage.getItem('fifo_stok_v1');if(_fd)fifoStokData=JSON.parse(_fd)}catch(e){}
+
+function saveFifoAlis(){try{localStorage.setItem('fifo_alis_v1',JSON.stringify(fifoAlisData))}catch(e){}}
+function saveFifoStok(){try{localStorage.setItem('fifo_stok_v1',JSON.stringify(fifoStokData))}catch(e){}}
+
+function switchFifoTab(id, btn){
+  var parent=btn.closest('.panel');
+  parent.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  parent.querySelectorAll('.fpanel').forEach(p=>p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('ftab-'+id).classList.add('active');
+}
+
+// ─── Alış Faturaları ─────────────────────────────────
+function loadFifoAlisCSV(e){
+  var file=e.target.files[0]; if(!file)return;
+  var reader=new FileReader();
+  reader.onload=function(ev){
+    try{
+      var rows=parseCSV(ev.target.result);
+      var added=0,skipped=0;
+      var start=(rows.length&&isNaN(parseSayi(rows[0][2])))?1:0;
+      rows.slice(start).forEach(p=>{
+        if(p.length<5){skipped++;return;}
+        var kod=p[0].trim(),adi=(p[1]||'').trim();
+        var miktar=parseSayi(p[2]),birim=(p[3]||'AD').trim();
+        var fiyat=parseSayi(p[4]),fatura=(p[5]||'-').trim();
+        if(!kod||!miktar||!fiyat){skipped++;return;}
+        fifoAlisData.push({kod,adi:adi||kod,miktar,birim,fiyat,fatura});
+        added++;
+      });
+      saveFifoAlis();renderFifoAlis();e.target.value='';
+      setStatus('fifo-alis-status',added+' satır yüklendi'+(skipped?' ('+skipped+' atlandı)':'')+ '.','ok');
+    }catch(err){setStatus('fifo-alis-status','Hata: '+err.message,'err');}
+  };
+  reader.readAsText(file,'windows-1254');
+}
+
+function clearFifoAlis(){
+  fifoAlisData=[];saveFifoAlis();renderFifoAlis();
+  setStatus('fifo-alis-status','','ok');
+}
+
+function addFifoAlisManual(){
+  var kod=document.getElementById('fa-kod').value.trim();
+  var adi=document.getElementById('fa-adi').value.trim();
+  var fatura=document.getElementById('fa-fatura').value.trim()||'-';
+  var miktar=parseSayi(document.getElementById('fa-miktar').value);
+  var birim=document.getElementById('fa-birim').value;
+  var fiyat=parseSayi(document.getElementById('fa-fiyat').value);
+  if(!kod||!adi||!miktar||!fiyat){alert('Stok kodu, ad, miktar ve fiyat zorunludur.');return;}
+  fifoAlisData.push({kod,adi,fatura,miktar,birim,fiyat});
+  saveFifoAlis();renderFifoAlis();closeModal('fifo-alis-modal');
+  ['fa-kod','fa-adi','fa-fatura','fa-miktar','fa-fiyat'].forEach(id=>document.getElementById(id).value='');
+}
+
+function delFifoAlis(i){fifoAlisData.splice(i,1);saveFifoAlis();renderFifoAlis();}
+
+function renderFifoAlis(){
+  var tbody=document.getElementById('fifo-alis-body');
+  if(!fifoAlisData.length){
+    tbody.innerHTML='<tr><td colspan="9" class="empty">Henüz fatura eklenmedi</td></tr>';
+    document.getElementById('fifo-alis-metrics').style.display='none';
+    document.getElementById('fifo-alis-ozet-card').style.display='none';
+    return;
+  }
+  tbody.innerHTML=fifoAlisData.map((r,i)=>`<tr>
+    <td style="color:var(--text-ter);font-size:11px">${i+1}</td>
+    <td class="mono">${r.kod}</td>
+    <td>${r.adi}</td>
+    <td>${r.fatura}</td>
+    <td style="text-align:right">${fmtN(r.miktar)}</td>
+    <td>${r.birim}</td>
+    <td style="text-align:right">${fmt(r.fiyat)} ₺</td>
+    <td style="text-align:right">${fmt(r.miktar*r.fiyat)} ₺</td>
+    <td><button class="del-btn" onclick="delFifoAlis(${i})">×</button></td>
+  </tr>`).join('');
+
+  var kodlar=[...new Set(fifoAlisData.map(r=>r.kod))];
+  var aN={},aB={};fifoAlisData.forEach(r=>{aN[r.kod]=r.adi;aB[r.kod]=r.birim;});
+  document.getElementById('fifo-alis-ozet-body').innerHTML=kodlar.map(k=>{
+    var rows=fifoAlisData.filter(r=>r.kod===k);
+    var topM=rows.reduce((a,r)=>a+r.miktar,0);
+    var topT=rows.reduce((a,r)=>a+r.miktar*r.fiyat,0);
+    return`<tr>
+      <td class="mono">${k}</td><td>${aN[k]}</td><td>${aB[k]}</td>
+      <td style="text-align:right">${fmtN(topM)}</td>
+      <td style="text-align:right">${fmt(topT)} ₺</td>
+      <td style="text-align:right;font-weight:600">${fmt(topT/topM)} ₺</td>
+      <td style="text-align:center">${rows.length}</td>
+    </tr>`;
+  }).join('');
+  document.getElementById('fifo-alis-ozet-card').style.display='block';
+
+  var topT2=fifoAlisData.reduce((a,r)=>a+r.miktar*r.fiyat,0);
+  var mg=document.getElementById('fifo-alis-metrics');mg.style.display='grid';
+  mg.innerHTML=`
+    <div class="metric"><div class="metric-label">Fatura satırı</div><div class="metric-val">${fifoAlisData.length}</div></div>
+    <div class="metric"><div class="metric-label">Ürün çeşidi</div><div class="metric-val">${kodlar.length}</div></div>
+    <div class="metric"><div class="metric-label">Toplam alış tutarı</div><div class="metric-val" style="color:var(--purple)">${fmt(topT2)} ₺</div></div>`;
+}
+
+// ─── Dönem Sonu Stok ─────────────────────────────────
+function loadFifoStokCSV(e){
+  var file=e.target.files[0]; if(!file)return;
+  var reader=new FileReader();
+  reader.onload=function(ev){
+    try{
+      var rows=parseCSV(ev.target.result);
+      var added=0,skipped=0;
+      var start=0;
+      if(rows.length>0){
+        var ilk=rows[0].join('').toLowerCase();
+        if(ilk.includes('stok')||ilk.includes('kod')||ilk.includes('miktar')) start=1;
+      }
+      rows.slice(start).forEach(p=>{
+        if(p.length<2){skipped++;return;}
+        var kod=p[0].trim(); if(!kod){skipped++;return;}
+        var mkt,adi,birim;
+        if(p.length>=3&&p[2]!==undefined&&isNaN(parseSayi(p[1]))){
+          adi=(p[1]||'').trim();mkt=parseSayi(p[2]);birim=(p[3]||'AD').trim();
+        } else {
+          mkt=parseSayi(p[1]);
+          var ar=fifoAlisData.find(r=>r.kod===kod);
+          adi=ar?ar.adi:kod; birim=ar?ar.birim:'AD';
+        }
+        if(isNaN(mkt)){skipped++;return;}
+        fifoStokData[kod]={kod,adi,kalanMiktar:mkt,birim};
+        added++;
+      });
+      saveFifoStok();renderFifoStok();e.target.value='';
+      setStatus('fifo-stok-status',added+' ürün yüklendi'+(skipped?' ('+skipped+' atlandı)':'')+ '.','ok');
+    }catch(err){setStatus('fifo-stok-status','Hata: '+err.message,'err');}
+  };
+  reader.readAsText(file,'windows-1254');
+}
+
+function clearFifoStok(){
+  fifoStokData={};saveFifoStok();renderFifoStok();
+}
+
+function addFifoStokManual(){
+  var kod=document.getElementById('fs-kod').value.trim();
+  var mkt=parseSayi(document.getElementById('fs-miktar').value);
+  if(!kod||isNaN(mkt)){alert('Stok kodu ve miktar zorunludur.');return;}
+  var ar=fifoAlisData.find(r=>r.kod===kod);
+  fifoStokData[kod]={kod,adi:ar?ar.adi:kod,kalanMiktar:mkt,birim:ar?ar.birim:'AD'};
+  saveFifoStok();renderFifoStok();closeModal('fifo-stok-modal');
+  ['fs-kod','fs-miktar'].forEach(id=>document.getElementById(id).value='');
+}
+
+function delFifoStok(kod){
+  delete fifoStokData[kod];saveFifoStok();renderFifoStok();
+}
+
+function renderFifoStok(){
+  var tbody=document.getElementById('fifo-stok-body');
+  var keys=Object.keys(fifoStokData);
+  if(!keys.length){
+    tbody.innerHTML='<tr><td colspan="5" class="empty">Henüz stok miktarı girilmedi</td></tr>';
+    return;
+  }
+  tbody.innerHTML=keys.map(k=>{
+    var s=fifoStokData[k];
+    return`<tr>
+      <td class="mono">${s.kod}</td>
+      <td>${s.adi}</td>
+      <td style="text-align:right;font-weight:600">${fmtN(s.kalanMiktar)}</td>
+      <td>${s.birim}</td>
+      <td><button class="del-btn" onclick="delFifoStok('${k}')">×</button></td>
+    </tr>`;
+  }).join('');
+}
+
+// ─── FIFO Hesaplama ───────────────────────────────────
+function hesaplaFifo(){
+  var kodlar=[...new Set(fifoAlisData.map(r=>r.kod))];
+  if(!kodlar.length){alert('Önce alış faturalarını yükle.');return;}
+  if(!Object.keys(fifoStokData).length){alert('Önce dönem sonu stok miktarlarını gir.');return;}
+
+  fifoCalcData=[];
+  var uyari=[];
+
+  Object.keys(fifoStokData).forEach(kod=>{
+    var stokObj=fifoStokData[kod];
+    var kalanMkt=stokObj.kalanMiktar;
+    var adi=stokObj.adi;
+    var birim=stokObj.birim;
+
+    var alisRows=fifoAlisData.filter(r=>r.kod===kod);
+    if(!alisRows.length){
+      uyari.push(kod+' ('+adi+'): Alış faturası bulunamadı — atlandı');
+      return;
+    }
+
+    var topAlisMkt=alisRows.reduce((a,r)=>a+r.miktar,0);
+    if(kalanMkt>topAlisMkt+0.001)
+      uyari.push(kod+': Kalan stok ('+fmtN(kalanMkt)+') toplam alıştan ('+fmtN(topAlisMkt)+') fazla!');
+
+    // FIFO stok değeri: en son alınan faturalardan geriye doğru tüket
+    var katmanlar=[...alisRows].reverse().map(r=>({...r,kalan:r.miktar}));
+    var kalanKopyasi=kalanMkt;
+    var stokTutar=0;
+    var stokKatmanlar=[];
+
+    katmanlar.forEach(k=>{
+      if(kalanKopyasi<=0.000001)return;
+      var al=Math.min(k.kalan,kalanKopyasi);
+      stokTutar+=al*k.fiyat;kalanKopyasi-=al;
+      if(al>0.000001) stokKatmanlar.push({fatura:k.fatura,fiyat:k.fiyat,miktar:al,tutar:al*k.fiyat});
+    });
+
+    var ortFifoFiyat=kalanMkt>0.000001?stokTutar/kalanMkt:0;
+    fifoCalcData.push({kod,adi,birim,kalanMkt,stokTutar,ortFifoFiyat,stokKatmanlar,katmanSayisi:stokKatmanlar.length});
+  });
+
+  document.getElementById('fifo-sonuc-warn').style.display='none';
+  document.getElementById('fifo-export-btn').style.display='inline-block';
+  document.getElementById('fifo-sonuc-card').style.display='block';
+  document.getElementById('fifo-detay-card').style.display='none';
+
+  var topStok=fifoCalcData.reduce((a,r)=>a+r.stokTutar,0);
+  var mg=document.getElementById('fifo-sonuc-metrics');mg.style.display='grid';
+  mg.innerHTML=`
+    <div class="metric"><div class="metric-label">Değerlenen ürün</div><div class="metric-val">${fifoCalcData.length}</div></div>
+    <div class="metric"><div class="metric-label">Toplam stok adedi</div><div class="metric-val">${fmtN(fifoCalcData.reduce((a,r)=>a+r.kalanMkt,0),0)}</div></div>
+    <div class="metric"><div class="metric-label">Toplam stok değeri</div><div class="metric-val fifo-stok-val">${fmt(topStok)} ₺</div></div>`;
+
+  document.getElementById('fifo-sonuc-body').innerHTML=fifoCalcData.map((r,idx)=>`<tr>
+    <td class="mono">${r.kod}</td>
+    <td>${r.adi}</td><td>${r.birim}</td>
+    <td style="text-align:right">${fmtN(r.kalanMkt)}</td>
+    <td style="text-align:right">${fmt(r.ortFifoFiyat)} ₺</td>
+    <td style="text-align:right" class="fifo-stok-val"><strong>${fmt(r.stokTutar)} ₺</strong></td>
+    <td style="text-align:center">${r.katmanSayisi}</td>
+    <td><button class="btn sm" onclick="showFifoDetay(${idx})">Detay</button></td>
+  </tr>`).join('');
+
+  if(uyari.length){
+    var w=document.getElementById('fifo-sonuc-warn');
+    w.className='warn-box';w.innerHTML='<strong>Uyarılar:</strong><br>'+uyari.join('<br>');w.style.display='block';
+  }
+}
+
+function showFifoDetay(idx){
+  var r=fifoCalcData[idx];if(!r)return;
+  document.getElementById('fifo-detay-baslik').textContent=r.kod+' — '+r.adi+' FIFO Katman Detayı';
+  var html=`
+  <div style="margin-bottom:.75rem">
+    <div class="detail-header" style="background:var(--teal-light);color:var(--teal);margin-bottom:.75rem">
+      Kalan: ${fmtN(r.kalanMkt)} ${r.birim} &nbsp;→&nbsp; Toplam: ${fmt(r.stokTutar)} ₺ &nbsp;|&nbsp; Ort. FIFO birim fiyat: ${fmt(r.ortFifoFiyat)} ₺
+    </div>
+    <div style="font-size:12px;color:var(--text-sec);margin-bottom:.5rem">En yeni alışlardan geriye doğru tüketim:</div>
+    ${r.stokKatmanlar.map(k=>`
+      <div class="fifo-layer">
+        <span>${k.fatura} · ${fmt(k.fiyat)} ₺/birim × ${fmtN(k.miktar)} ${r.birim}</span>
+        <span style="font-weight:600;color:var(--teal)">${fmt(k.tutar)} ₺</span>
+      </div>`).join('')}
+  </div>
+  <div class="diff-info">
+    Toplam: <strong>${fmtN(r.kalanMkt)} ${r.birim} × ort. ${fmt(r.ortFifoFiyat)} ₺</strong> = <strong style="color:var(--teal)">${fmt(r.stokTutar)} ₺</strong>
+  </div>`;
+  document.getElementById('fifo-detay-icerik').innerHTML=html;
+  document.getElementById('fifo-detay-card').style.display='block';
+  document.getElementById('fifo-detay-card').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+
+function exportFifoXLSX(){
+  if(!fifoCalcData.length){alert('Önce hesapla.');return;}
+  var wb = XLSX.utils.book_new();
+  var tarih = new Date().toISOString().slice(0,10);
+
+  function hdr(v){return {v:v, t:'s', s:{font:{bold:true}, fill:{fgColor:{rgb:'E1F5EE'}}, border:{bottom:{style:'thin',color:{rgb:'0F6E56'}}}}};}
+  function baslik(v){return {v:v, t:'s', s:{font:{bold:true,sz:12,color:{rgb:'04342C'}}}};}
+  function sayi(n){return {v:+n||0, t:'n', s:{numFmt:'#,##0.0000'}};}
+  function tutar(n){return {v:+n||0, t:'n', s:{numFmt:'#,##0.00\\ ₺'}};}
+  function metin(v){return {v:v||'', t:'s'};}
+  function gri(v){return {v:v||'', t:'s', s:{font:{color:{rgb:'888780'}}}};}
+  function toplamH(n){return {v:+n||0, t:'n', s:{numFmt:'#,##0.00\\ ₺', font:{bold:true}, fill:{fgColor:{rgb:'E1F5EE'}}}};}
+
+  // ────────────────────────────────────────────────────
+  // SAYFA 1: STOK DEĞERLEME ÖZETİ
+  // ────────────────────────────────────────────────────
+  var ws1 = {};
+  var r=0;
+  ws1[XLSX.utils.encode_cell({r:r,c:0})] = baslik('FIFO STOK DEĞERLEME RAPORU'); r++;
+  ws1[XLSX.utils.encode_cell({r:r,c:0})] = metin('Tarih: '+tarih+'   Ürün sayısı: '+fifoCalcData.length); r++;
+  r++;
+  var h1=['Stok Kodu','Stok Adı','Birim','Kalan Miktar','FIFO Birim Fiyat (₺)','Stok Değeri (₺)','Katman Sayısı'];
+  h1.forEach((h,c)=>{ ws1[XLSX.utils.encode_cell({r:r,c:c})] = hdr(h); }); r++;
+
+  fifoCalcData.forEach(d=>{
+    [metin(d.kod),metin(d.adi),metin(d.birim),sayi(d.kalanMkt),tutar(d.ortFifoFiyat),tutar(d.stokTutar),{v:d.katmanSayisi,t:'n'}].forEach((cell,c)=>{
+      ws1[XLSX.utils.encode_cell({r:r,c:c})] = cell;
+    }); r++;
+  });
+
+  // TOPLAM satırı
+  var topMkt   = fifoCalcData.reduce((a,d)=>a+d.kalanMkt,0);
+  var topDeger = fifoCalcData.reduce((a,d)=>a+d.stokTutar,0);
+  [metin('TOPLAM'),metin(''),metin(''),toplamH(topMkt),metin(''),toplamH(topDeger),metin('')].forEach((cell,c)=>{
+    ws1[XLSX.utils.encode_cell({r:r,c:c})] = cell;
+  }); r++;
+
+  ws1['!ref'] = XLSX.utils.encode_range({s:{r:0,c:0},e:{r:r,c:6}});
+  ws1['!cols'] = [{wch:18},{wch:40},{wch:8},{wch:14},{wch:20},{wch:18},{wch:12}];
+  XLSX.utils.book_append_sheet(wb, ws1, 'Stok Değerleme Özeti');
+
+  // ────────────────────────────────────────────────────
+  // SAYFA 2: FIFO KATMAN DETAYI
+  // ────────────────────────────────────────────────────
+  var ws2 = {};
+  r=0;
+  ws2[XLSX.utils.encode_cell({r:r,c:0})] = baslik('FIFO KATMAN DETAYI'); r++;
+  ws2[XLSX.utils.encode_cell({r:r,c:0})] = metin('Kalan stok en yeni alışlardan geriye doğru oluşur.'); r++;
+  r++;
+  var h2=['Stok Kodu','Stok Adı','Fatura No','Birim Fiyat (₺)','Miktar','Tutar (₺)','Toplam Miktar','Toplam Tutar (₺)'];
+  h2.forEach((h,c)=>{ ws2[XLSX.utils.encode_cell({r:r,c:c})] = hdr(h); }); r++;
+
+  fifoCalcData.forEach(d=>{
+    if(!d.stokKatmanlar.length){
+      [metin(d.kod),metin(d.adi),metin('STOK YOK'),metin(''),metin(''),metin(''),metin(''),metin('')].forEach((cell,c)=>{
+        ws2[XLSX.utils.encode_cell({r:r,c:c})] = cell;
+      }); r++;
+    } else {
+      var n=d.stokKatmanlar.length;
+      d.stokKatmanlar.forEach((k,ki)=>{
+        [
+          ki===0 ? metin(d.kod) : gri(''),
+          ki===0 ? metin(d.adi) : gri(''),
+          metin(k.fatura),
+          tutar(k.fiyat),
+          sayi(k.miktar),
+          tutar(k.tutar),
+          ki===n-1 ? toplamH(d.kalanMkt)  : metin(''),
+          ki===n-1 ? toplamH(d.stokTutar) : metin('')
+        ].forEach((cell,c)=>{ ws2[XLSX.utils.encode_cell({r:r,c:c})] = cell; });
+        r++;
+      });
+    }
+    r++; // ürünler arası boş satır
+  });
+
+  ws2['!ref'] = XLSX.utils.encode_range({s:{r:0,c:0},e:{r:r,c:7}});
+  ws2['!cols'] = [{wch:18},{wch:40},{wch:14},{wch:18},{wch:12},{wch:16},{wch:14},{wch:18}];
+  XLSX.utils.book_append_sheet(wb, ws2, 'FIFO Katman Detayı');
+
+  XLSX.writeFile(wb, 'fifo_stok_degerleme_'+tarih+'.xlsx');
+}
+
+
+// ─── INIT ────────────────────────────────────────────────────
+renderRecList();
+renderFiyatTable();
+renderFifoAlis();
+renderFifoStok();
+// fifo-stok datalist güncelle
+var _fsdl=document.getElementById("fifo-stok-dl"); if(_fsdl){var _fsk=[...new Set(fifoAlisData.map(r=>r.kod))]; _fsdl.innerHTML=_fsk.map(k=>"<option value='"+k+"'>").join("");}
+</script>
+
+<!-- FIFO ALIS MODAL -->
+<div id="fifo-alis-modal" class="overlay" onclick="overlayClick(event,'fifo-alis-modal')">
+<div class="modal" onclick="event.stopPropagation()">
+  <h3>Alış faturası ekle</h3>
+  <div class="frow"><label>Stok kodu</label><input class="finput" id="fa-kod" placeholder="TM001" autocomplete="off"></div>
+  <div class="frow"><label>Stok adı</label><input class="finput" id="fa-adi" placeholder="Ürün adı"></div>
+  <div class="frow"><label>Fatura no</label><input class="finput" id="fa-fatura" placeholder="F2024001"></div>
+  <div class="frow"><label>Miktar</label><input class="finput" id="fa-miktar" type="number" step="0.001" placeholder="500"></div>
+  <div class="frow"><label>Birim</label>
+    <select class="finput" id="fa-birim"><option>AD</option><option>KG</option><option>LT</option><option>M</option><option>GR</option><option>TON</option></select>
+  </div>
+  <div class="frow"><label>Birim fiyat (₺)</label><input class="finput" id="fa-fiyat" type="number" step="0.0001" placeholder="45.50"></div>
+  <div class="modal-footer">
+    <button class="btn" onclick="closeModal('fifo-alis-modal')">İptal</button>
+    <button class="btn primary" onclick="addFifoAlisManual()">Ekle</button>
+  </div>
+</div></div>
+
+<!-- FIFO STOK MODAL -->
+<div id="fifo-stok-modal" class="overlay" onclick="overlayClick(event,'fifo-stok-modal')">
+<div class="modal" onclick="event.stopPropagation()">
+  <h3>Dönem sonu stok ekle</h3>
+  <div class="info-box" style="font-size:12px;margin-bottom:.75rem">Stok kodu alış faturasındaki kodla aynı olmalıdır.</div>
+  <div class="frow"><label>Stok kodu</label><input class="finput" id="fs-kod" placeholder="TM001" list="fifo-stok-dl" autocomplete="off"></div>
+  <div class="frow"><label>Kalan miktar</label><input class="finput" id="fs-miktar" type="number" step="0.001" placeholder="120"></div>
+  <div class="modal-footer">
+    <button class="btn" onclick="closeModal('fifo-stok-modal')">İptal</button>
+    <button class="btn primary" onclick="addFifoStokManual()">Ekle</button>
+  </div>
+</div></div>
+
+<datalist id="fifo-stok-dl"></datalist>
+
+</body>
+</html>
