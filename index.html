@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Mamül Maliyet Sistemi</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23534AB7'/><rect x='5' y='18' width='4' height='9' rx='1.5' fill='%235DCAA5'/><rect x='11' y='13' width='4' height='14' rx='1.5' fill='%239FE1CB'/><rect x='17' y='8' width='4' height='19' rx='1.5' fill='%23E1F5EE'/><rect x='23' y='4' width='4' height='23' rx='1.5' fill='%23fff'/><path d='M5 18 L13 13 L19 8 L25 4' stroke='%23EEEDFE' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round' stroke-dasharray='1 0'/></svg>">
+
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{
@@ -126,13 +128,32 @@ tr:hover td{background:var(--bg-sec)}
 <body>
 <div class="container">
 
-<header>
-  <div class="logo">
-    <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 17.5h7M17.5 14v7"/></svg>
+<header style="background:var(--bg);border-radius:var(--radius-lg);border:0.5px solid var(--border);padding:1rem 1.25rem;margin-bottom:1.5rem;display:flex;align-items:center;gap:14px">
+  <div style="width:44px;height:44px;border-radius:10px;background:linear-gradient(135deg,#534AB7 0%,#1D9E75 100%);display:flex;align-items:center;justify-content:center;flex-shrink:0">
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="none">
+      <rect x="3" y="13" width="3" height="7" rx="1" fill="#9FE1CB"/>
+      <rect x="8" y="9" width="3" height="11" rx="1" fill="#5DCAA5"/>
+      <rect x="13" y="5" width="3" height="15" rx="1" fill="#E1F5EE"/>
+      <rect x="18" y="2" width="3" height="18" rx="1" fill="#fff"/>
+      <polyline points="4.5,13 9.5,9 14.5,5 19.5,2" stroke="#EEEDFE" stroke-width="1.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
   </div>
-  <div>
-    <h1>Mamül Maliyet Sistemi</h1>
-    <p>Reçete bazlı giydirilmemiş maliyet — Ağırlıklı Ortalama & FIFO</p>
+  <div style="flex:1;min-width:0">
+    <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
+      <h1 style="font-size:16px;font-weight:700;color:var(--text);letter-spacing:-.01em">Mamül Maliyet Sistemi</h1>
+      <span style="font-size:11px;font-weight:500;padding:2px 8px;border-radius:20px;background:#EEEDFE;color:#534AB7">v2.0</span>
+    </div>
+    <p style="font-size:12px;color:var(--text-sec);margin-top:2px">Reçete bazlı maliyet · Ağırlıklı Ort. & FIFO · Stok değerleme</p>
+  </div>
+  <div style="display:flex;gap:8px;flex-shrink:0">
+    <div style="text-align:center;padding:6px 12px;background:var(--bg-sec);border-radius:var(--radius);border:0.5px solid var(--border)">
+      <div style="font-size:18px;font-weight:700;color:#534AB7" id="hdr-mamul-count">—</div>
+      <div style="font-size:10px;color:var(--text-ter);margin-top:1px">mamül</div>
+    </div>
+    <div style="text-align:center;padding:6px 12px;background:var(--bg-sec);border-radius:var(--radius);border:0.5px solid var(--border)">
+      <div style="font-size:18px;font-weight:700;color:#0F6E56" id="hdr-stok-count">—</div>
+      <div style="font-size:10px;color:var(--text-ter);margin-top:1px">stok kodu</div>
+    </div>
   </div>
 </header>
 
@@ -404,6 +425,7 @@ function setRecFilter(f, btn){
   btn.closest('.filter-bar').querySelectorAll('.fpill').forEach(b=>b.className='fpill');
   btn.className = 'fpill on' + (f==='tam'?' on-green':f==='eksik'?' on-red':'');
   renderRecList();
+  updateHeaderCounts();
 }
 function setFiyatFilter(f, btn){
   fiyatFilter = f;
@@ -552,7 +574,7 @@ function loadRecCSV(e){
       var ms=Object.keys(recData).length;
       var gs=Object.values(recData).reduce((a,r)=>a+r.girenler.length,0);
       setStatus('rec-status',ms+' mamül, '+gs+' bileşen satırı yüklendi.','ok');
-      renderRecMetrics(); renderRecList(); updateStokDL();
+      renderRecMetrics(); renderRecList(); updateStokDL(); updateHeaderCounts();
       e.target.value='';
     }catch(err){setStatus('rec-status','Hata: '+err.message,'err');}
   };
@@ -1610,6 +1632,13 @@ function exportMamulStokXLSX(){
   XLSX.writeFile(wb, 'mamul_stok_degerleme_'+tarih+'.xlsx');
 }
 
+
+function updateHeaderCounts(){
+  var mc=document.getElementById('hdr-mamul-count');
+  var sc=document.getElementById('hdr-stok-count');
+  if(mc) mc.textContent=Object.keys(recData).length||'—';
+  if(sc) sc.textContent=[...new Set(fiyatData.map(r=>r.kod))].length||'—';
+}
 
 // ─── INIT ────────────────────────────────────────────────────
 renderRecList();
