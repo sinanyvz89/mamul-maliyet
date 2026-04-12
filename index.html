@@ -104,6 +104,17 @@ tr:hover td{background:var(--bg-sec)}
 .detail-header{font-size:12px;font-weight:600;margin-bottom:.5rem;padding:.5rem .75rem;border-radius:var(--radius);display:inline-block}
 .detail-header.purple{color:var(--purple);background:var(--purple-light)}
 .detail-header.blue{color:var(--blue);background:var(--blue-light)}
+
+.filter-bar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:1rem}
+.filter-bar input.search-input{flex:1;min-width:180px;max-width:280px;margin-bottom:0}
+.fpill{padding:5px 12px;font-size:12px;font-weight:500;border:0.5px solid var(--border-med);border-radius:20px;background:transparent;color:var(--text-sec);cursor:pointer;transition:all .12s;white-space:nowrap}
+.fpill:hover{background:var(--bg-sec)}
+.fpill.on{background:var(--purple);color:#fff;border-color:var(--purple)}
+.fpill.on-green{background:var(--teal);color:#fff;border-color:var(--teal)}
+.fpill.on-red{background:var(--red);color:#fff;border-color:var(--red)}
+.fpill.on-blue{background:var(--blue);color:#fff;border-color:var(--blue)}
+.fpill.on-amber{background:var(--amber);color:#fff;border-color:var(--amber)}
+
 .diff-info{font-size:12px;color:var(--text-sec);margin-top:.75rem;padding:.75rem;background:var(--bg-sec);border-radius:var(--radius)}
 .fpanel{display:none}.fpanel.active{display:block}
 .fifo-smm{color:var(--red);font-weight:600}
@@ -129,6 +140,7 @@ tr:hover td{background:var(--bg-sec)}
   <button class="tab active" onclick="switchTab('recete',this)">Reçeteler</button>
   <button class="tab" onclick="switchTab('fiyat',this)">Hammadde Fiyatları</button>
   <button class="tab" onclick="switchTab('maliyet',this)">Mamül Maliyeti</button>
+  <button class="tab" onclick="switchTab('mamulstok',this)">Eldeki Mamül Fiyatı</button>
   <button class="tab" onclick="switchTab('fifo',this)">Ticari Mal FIFO</button>
 </div>
 
@@ -146,8 +158,11 @@ tr:hover td{background:var(--bg-sec)}
   </div>
   <div id="rec-status"></div>
   <div id="rec-metrics" class="metrics" style="display:none"></div>
-  <div id="rec-search-wrap" class="search-wrap" style="display:none">
+  <div id="rec-search-wrap" class="filter-bar" style="display:none">
     <input class="search-input" id="rec-search" placeholder="Mamül adı veya kodu ara…" oninput="renderRecList()">
+    <button class="fpill on" id="rf-tumumu" onclick="setRecFilter('tumu',this)">Tümü</button>
+    <button class="fpill" id="rf-tam" onclick="setRecFilter('tam',this)">Fiyatı tam</button>
+    <button class="fpill" id="rf-eksik" onclick="setRecFilter('eksik',this)">Fiyat eksik</button>
   </div>
   <div id="rec-list"><div class="empty">Henüz reçete yüklenmedi</div></div>
 </div>
@@ -168,6 +183,13 @@ tr:hover td{background:var(--bg-sec)}
   </div>
   <div id="fiyat-status"></div>
   <div id="fiyat-metrics" class="metrics" style="display:none"></div>
+  <div id="fiyat-filter-bar" class="filter-bar" style="display:none">
+    <input class="search-input" id="fiyat-search" placeholder="Stok kodu veya adı ara…" oninput="renderFiyatOzet()">
+    <button class="fpill on" onclick="setFiyatFilter('tumu',this)">Tümü</button>
+    <button class="fpill" onclick="setFiyatFilter('HA',this)">HA — Hammadde</button>
+    <button class="fpill" onclick="setFiyatFilter('AB',this)">AB — Ambalaj</button>
+    <button class="fpill" onclick="setFiyatFilter('YM',this)">YM — Yarı Mamül</button>
+  </div>
   <div class="card">
     <div class="card-title">Fatura girişleri — FIFO için kronolojik sıra önemlidir</div>
     <div class="table-wrap"><table>
@@ -192,10 +214,56 @@ tr:hover td{background:var(--bg-sec)}
     <button class="btn green" id="export-btn" style="display:none" onclick="exportXLSX()">Excel indir</button>
   </div>
   <div id="maliyet-metrics" class="metrics" style="display:none"></div>
-  <div id="maliyet-search-wrap" class="search-wrap" style="display:none">
+  <div id="maliyet-search-wrap" class="filter-bar" style="display:none">
     <input class="search-input" id="maliyet-search" placeholder="Mamül adı veya kodu ara…" oninput="renderMaliyetList()">
+    <button class="fpill on" onclick="setMaliyetFilter('tumu',this)">Tümü</button>
+    <button class="fpill" onclick="setMaliyetFilter('tam',this)">Tam hesaplanan</button>
+    <button class="fpill" onclick="setMaliyetFilter('eksik',this)">Fiyat eksik</button>
   </div>
   <div id="maliyet-list"></div>
+</div>
+
+<!-- ELDEKİ MAMÜL FİYATI -->
+<div id="tab-mamulstok" class="panel">
+  <div class="info-box">
+    Mamül Maliyeti sekmesinde hesaplanan birim maliyetler buraya otomatik yansır.<br>
+    Her mamül için elinizde kalan stok miktarını girin → <strong>Miktar × Birim Maliyet = Stok TL Değeri</strong><br>
+    Yöntem seçin: <strong>Ağırlıklı Ortalama</strong> veya <strong>FIFO</strong>
+  </div>
+  <div id="mamulstok-warn" class="warn-box">Önce Mamül Maliyeti sekmesinde hesapla butonuna bas.</div>
+  <div class="toolbar" id="mamulstok-toolbar" style="display:none">
+    <div class="seg" id="mamulstok-seg">
+      <button class="on" onclick="setMamulStokYontem('ort',this)">Ağ. Ort.</button>
+      <button onclick="setMamulStokYontem('fifo',this)">FIFO</button>
+    </div>
+    <button class="btn primary" onclick="document.getElementById('mamulstok-file').click()">Stok CSV yükle</button>
+    <input type="file" id="mamulstok-file" accept=".csv,.txt" onchange="loadMamulStokCSV(event)">
+    <button class="btn" onclick="openModal('mamulstok-modal')">+ Manuel ekle</button>
+    <button class="btn danger" onclick="clearMamulStok()">Temizle</button>
+    <button class="btn green" id="mamulstok-export-btn" style="display:none" onclick="exportMamulStokXLSX()">Excel indir</button>
+  </div>
+  <div class="tpl-box" id="mamulstok-tpl" style="display:none">CSV formatı: <strong>mamul_kodu ; kalan_miktar</strong> &nbsp;—&nbsp; Kod, Mamül Maliyeti sekmesindeki mamül koduyla eşleşmeli</div>
+  <div id="mamulstok-status"></div>
+  <div id="mamulstok-metrics" class="metrics" style="display:none"></div>
+  <div id="mamulstok-filter-bar" class="filter-bar" style="display:none">
+    <input class="search-input" id="mamulstok-search" placeholder="Mamül adı veya kodu ara…" oninput="renderMamulStok()">
+    <button class="fpill on" onclick="setMamulStokFilter('tumu',this)">Tümü</button>
+    <button class="fpill" onclick="setMamulStokFilter('tam',this)">Fiyatı hesaplanan</button>
+    <button class="fpill" onclick="setMamulStokFilter('eksik',this)">Hesaplanmamış</button>
+  </div>
+  <div class="card" id="mamulstok-card" style="display:none">
+    <div class="card-title">Mamül stok değerleme</div>
+    <div class="table-wrap"><table>
+      <thead><tr>
+        <th>Mamül Kodu</th><th>Mamül Adı</th><th>Birim</th>
+        <th style="text-align:right">Kalan Miktar</th>
+        <th style="text-align:right" id="ms-fiyat-baslik">Birim Maliyet (₺)</th>
+        <th style="text-align:right">Stok Değeri (₺)</th>
+        <th></th>
+      </tr></thead>
+      <tbody id="mamulstok-body"></tbody>
+    </table></div>
+  </div>
 </div>
 
 <!-- TİCARİ MAL FIFO -->
@@ -325,11 +393,38 @@ function fmtCSV(n){return(+n||0).toFixed(4).replace('.',',');}  // Türkçe onda
 function parseSayi(s){if(!s&&s!==0)return 0; return parseFloat(String(s).trim().replace(/\./g,'').replace(',','.'))||0;}
 
 // ─── TAB ────────────────────────────────────────────────────
+
+// ─── FİLTRE STATE ───────────────────────────────────────────────────
+var recFilter      = 'tumu';
+var fiyatFilter    = 'tumu';
+var maliyetFilter  = 'tumu';
+
+function setRecFilter(f, btn){
+  recFilter = f;
+  btn.closest('.filter-bar').querySelectorAll('.fpill').forEach(b=>b.className='fpill');
+  btn.className = 'fpill on' + (f==='tam'?' on-green':f==='eksik'?' on-red':'');
+  renderRecList();
+}
+function setFiyatFilter(f, btn){
+  fiyatFilter = f;
+  btn.closest('.filter-bar').querySelectorAll('.fpill').forEach(b=>b.className='fpill');
+  var cls = f==='HA'?' on-green':f==='AB'?' on-blue':f==='YM'?' on-amber':'';
+  btn.className = 'fpill on'+cls;
+  renderFiyatOzet();
+}
+function setMaliyetFilter(f, btn){
+  maliyetFilter = f;
+  btn.closest('.filter-bar').querySelectorAll('.fpill').forEach(b=>b.className='fpill');
+  btn.className = 'fpill on' + (f==='tam'?' on-green':f==='eksik'?' on-red':'');
+  renderMaliyetList();
+}
+
 function switchTab(id, btn){
   document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
   document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
   btn.classList.add('active');
   document.getElementById('tab-'+id).classList.add('active');
+  if(id==='mamulstok') initMamulStokTab();
 }
 
 // ─── MODAL ──────────────────────────────────────────────────
@@ -481,7 +576,7 @@ function renderRecMetrics(){
     <div class="metric"><div class="metric-label">Mamül sayısı</div><div class="metric-val" style="color:var(--purple)">${keys.length}</div></div>
     <div class="metric"><div class="metric-label">Bileşen satırı</div><div class="metric-val">${gs}</div></div>
     <div class="metric"><div class="metric-label">Farklı hammadde</div><div class="metric-val" style="color:var(--teal)">${haSet.size}</div></div>`;
-  document.getElementById('rec-search-wrap').style.display='block';
+  document.getElementById('rec-search-wrap').style.display='flex';
 }
 
 function renderRecList(){
@@ -489,10 +584,13 @@ function renderRecList(){
   var keys=Object.keys(recData);
   if(!keys.length){el.innerHTML='<div class="empty">Henüz reçete yüklenmedi</div>';return;}
   var q=(document.getElementById('rec-search')||{}).value||'';
+  var ort=getOrt();
   var filtered=keys.filter(k=>{
-    if(!q)return true;
     var r=recData[k];
-    return [r.adi,r.kod,r.mamulAdi,r.mamulKodu].some(v=>v&&v.toLowerCase().includes(q.toLowerCase()));
+    if(q&&![r.adi,r.kod,r.mamulAdi,r.mamulKodu].some(v=>v&&v.toLowerCase().includes(q.toLowerCase()))) return false;
+    if(recFilter==='tam')  return !r.girenler.some(g=>!ort[g.stokKodu]);
+    if(recFilter==='eksik') return  r.girenler.some(g=>!ort[g.stokKodu]);
+    return true;
   });
   if(!filtered.length){el.innerHTML='<div class="empty">Eşleşen mamül bulunamadı</div>';return;}
   var ort=getOrt();
@@ -544,12 +642,43 @@ function updateStokDL(){
   dl.innerHTML=[...kodlar].map(k=>`<option value="${k}">`).join('');
 }
 
+function renderFiyatOzet(){
+  // Özet tabloyu ayrıca çiz (filtre + arama uygulanır)
+  var ort=getOrt(); var layers=getLayers();
+  var q=(document.getElementById('fiyat-search')||{}).value||'';
+  var kodlar=[...new Set(fiyatData.map(r=>r.kod))].filter(k=>{
+    if(fiyatFilter!=='tumu' && !k.startsWith(fiyatFilter+'.')) return false;
+    if(q){var n=fiyatData.find(r=>r.kod===k);return k.toLowerCase().includes(q.toLowerCase())||(n&&n.adi.toLowerCase().includes(q.toLowerCase()));}
+    return true;
+  });
+  var fN={},fB={};
+  fiyatData.forEach(r=>{fN[r.kod]=r.adi;fB[r.kod]=r.birim;});
+  var ozet = document.getElementById('fiyat-ozet-body');
+  if(!ozet) return;
+  if(!kodlar.length){ozet.innerHTML='<tr><td colspan="8" class="empty">Eşleşen stok bulunamadı</td></tr>';return;}
+  ozet.innerHTML=kodlar.map(k=>{
+    var lyr=layers[k]||[];
+    var topM=fiyatData.filter(r=>r.kod===k).reduce((a,r)=>a+(+r.miktar),0);
+    return `<tr>
+      <td>${stokBadge(k)} <span class="mono">${k}</span></td>
+      <td>${fN[k]}</td><td>${fB[k]}</td>
+      <td style="text-align:right">${fmtN(topM)}</td>
+      <td style="text-align:right;color:var(--purple);font-weight:600">${fmt(ort[k])} ₺</td>
+      <td style="text-align:right;color:var(--blue)">${lyr[0]?fmt(lyr[0].fiyat)+' ₺':'—'}</td>
+      <td style="text-align:right;color:var(--blue)">${lyr.length?fmt(lyr[lyr.length-1].fiyat)+' ₺':'—'}</td>
+      <td style="text-align:center">${lyr.length}</td>
+    </tr>`;
+  }).join('');
+  document.getElementById('fiyat-ozet-card').style.display='block';
+}
+
 function renderFiyatTable(){
   var tbody=document.getElementById('fiyat-body');
   if(!fiyatData.length){
     tbody.innerHTML='<tr><td colspan="9" class="empty">Henüz fiyat eklenmedi</td></tr>';
     document.getElementById('fiyat-metrics').style.display='none';
     document.getElementById('fiyat-ozet-card').style.display='none';
+    document.getElementById('fiyat-filter-bar').style.display='none';
     return;
   }
   tbody.innerHTML=fiyatData.map((r,i)=>`<tr>
@@ -566,23 +695,11 @@ function renderFiyatTable(){
   var kodlar=[...new Set(fiyatData.map(r=>r.kod))];
   var fN={},fB={};
   fiyatData.forEach(r=>{fN[r.kod]=r.adi;fB[r.kod]=r.birim;});
-  document.getElementById('fiyat-ozet-body').innerHTML=kodlar.map(k=>{
-    var lyr=layers[k]||[];
-    var topM=fiyatData.filter(r=>r.kod===k).reduce((a,r)=>a+(+r.miktar),0);
-    return `<tr>
-      <td>${stokBadge(k)} <span class="mono">${k}</span></td>
-      <td>${fN[k]}</td><td>${fB[k]}</td>
-      <td style="text-align:right">${fmtN(topM)}</td>
-      <td style="text-align:right;color:var(--purple);font-weight:600">${fmt(ort[k])} ₺</td>
-      <td style="text-align:right;color:var(--blue)">${lyr[0]?fmt(lyr[0].fiyat)+' ₺':'—'}</td>
-      <td style="text-align:right;color:var(--blue)">${lyr.length?fmt(lyr[lyr.length-1].fiyat)+' ₺':'—'}</td>
-      <td style="text-align:center">${lyr.length}</td>
-    </tr>`;
-  }).join('');
-  document.getElementById('fiyat-ozet-card').style.display='block';
+  renderFiyatOzet();
 
   var topT=fiyatData.reduce((a,r)=>a+(+r.miktar*+r.fiyat),0);
   document.getElementById('fiyat-metrics').style.display='grid';
+  document.getElementById('fiyat-filter-bar').style.display='flex';
   document.getElementById('fiyat-metrics').innerHTML=`
     <div class="metric"><div class="metric-label">Fatura satırı</div><div class="metric-val">${fiyatData.length}</div></div>
     <div class="metric"><div class="metric-label">Stok çeşidi</div><div class="metric-val">${kodlar.length}</div></div>
@@ -670,8 +787,10 @@ function renderMaliyetList(){
   if(!calcData.length){el.innerHTML='<div class="empty">Henüz hesaplanmadı</div>';return;}
   var q=(document.getElementById('maliyet-search')||{}).value||'';
   var list=calcData.filter(row=>{
-    if(!q)return true;
-    return [row.r.adi,row.r.mamulAdi,row.r.mamulKodu,row.r.kod].some(v=>v&&v.toLowerCase().includes(q.toLowerCase()));
+    if(q&&![row.r.adi,row.r.mamulAdi,row.r.mamulKodu,row.r.kod].some(v=>v&&v.toLowerCase().includes(q.toLowerCase()))) return false;
+    if(maliyetFilter==='tam')   return row.eksikSayisi===0;
+    if(maliyetFilter==='eksik') return row.eksikSayisi>0;
+    return true;
   });
   if(!list.length){el.innerHTML='<div class="empty">Eşleşen mamül bulunamadı</div>';return;}
   el.innerHTML=list.map((row,idx)=>{
@@ -1264,11 +1383,240 @@ function exportFifoXLSX(){
 }
 
 
+
+// ═══════════════════════════════════════════════════════
+// MODÜL 3 — ELDEKİ MAMÜL FİYATI
+// ═══════════════════════════════════════════════════════
+var mamulStokData  = {};   // {mamulKodu: {kod, adi, miktar}}
+var mamulStokYontem = 'ort';
+var mamulStokFilter = 'tumu';
+
+function setMamulStokFilter(f, btn){
+  mamulStokFilter = f;
+  btn.closest('.filter-bar').querySelectorAll('.fpill').forEach(b=>b.className='fpill');
+  btn.className = 'fpill on' + (f==='tam'?' on-green':f==='eksik'?' on-red':'');
+  renderMamulStok();
+} // 'ort' | 'fifo'
+
+try{var _me=localStorage.getItem('mamul_stok_v1');if(_me)mamulStokData=JSON.parse(_me)}catch(e){}
+
+function saveMamulStok(){try{localStorage.setItem('mamul_stok_v1',JSON.stringify(mamulStokData))}catch(e){}}
+
+function setMamulStokYontem(y, btn){
+  mamulStokYontem=y;
+  btn.closest('.seg').querySelectorAll('button').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  var baslik = y==='ort' ? 'Ağ.Ort. Birim Maliyet (₺)' : 'FIFO Birim Maliyet (₺)';
+  var el = document.getElementById('ms-fiyat-baslik');
+  if(el) el.textContent = baslik;
+  renderMamulStok();
+}
+
+function getMamulBirimMaliyet(mamulKodu){
+  if(!calcData.length) return null;
+  var d = calcData.find(d=>(d.r.mamulKodu||d.r.kod)===mamulKodu);
+  if(!d) return null;
+  return mamulStokYontem==='fifo' ? d.fifoBirim : d.ortBirim;
+}
+
+function getMamulAdi(mamulKodu){
+  if(!calcData.length) return mamulKodu;
+  var d = calcData.find(d=>(d.r.mamulKodu||d.r.kod)===mamulKodu);
+  return d ? (d.r.mamulAdi||d.r.adi) : mamulKodu;
+}
+
+function initMamulStokTab(){
+  // calcData hazırsa toolbar göster, datalist güncelle
+  if(!calcData.length){
+    document.getElementById('mamulstok-warn').style.display='block';
+    document.getElementById('mamulstok-toolbar').style.display='none';
+    document.getElementById('mamulstok-tpl').style.display='none';
+    return;
+  }
+  document.getElementById('mamulstok-warn').style.display='none';
+  document.getElementById('mamulstok-toolbar').style.display='flex';
+  document.getElementById('mamulstok-tpl').style.display='block';
+
+  // Datalist güncelle
+  var dl = document.getElementById('mamulstok-dl');
+  if(dl){
+    dl.innerHTML = calcData.map(d=>{
+      var k = d.r.mamulKodu||d.r.kod;
+      var a = d.r.mamulAdi||d.r.adi;
+      return `<option value="${k}">${k} — ${a}`;
+    }).join('');
+  }
+  renderMamulStok();
+}
+
+function loadMamulStokCSV(e){
+  var file=e.target.files[0]; if(!file)return;
+  var reader=new FileReader();
+  reader.onload=function(ev){
+    try{
+      var rows=parseCSV(ev.target.result);
+      var added=0, skipped=0;
+      var start=0;
+      if(rows.length>0){
+        var ilk=rows[0].join('').toLowerCase();
+        if(ilk.includes('kod')||ilk.includes('mamul')||ilk.includes('miktar')) start=1;
+      }
+      rows.slice(start).forEach(p=>{
+        if(p.length<2){skipped++;return;}
+        var kod=p[0].trim(); if(!kod){skipped++;return;}
+        var mkt=parseSayi(p[1]);
+        if(isNaN(mkt)||mkt<0){skipped++;return;}
+        mamulStokData[kod]={kod, adi:getMamulAdi(kod), miktar:mkt};
+        added++;
+      });
+      saveMamulStok(); renderMamulStok(); e.target.value='';
+      setStatus('mamulstok-status', added+' ürün yüklendi'+(skipped?' ('+skipped+' atlandı)':'')+ '.','ok');
+    }catch(err){setStatus('mamulstok-status','Hata: '+err.message,'err');}
+  };
+  reader.readAsText(file,'windows-1254');
+}
+
+function clearMamulStok(){
+  mamulStokData={}; saveMamulStok(); renderMamulStok();
+  setStatus('mamulstok-status','','ok');
+}
+
+function addMamulStokManual(){
+  var kod=document.getElementById('ms-kod').value.trim();
+  var mkt=parseSayi(document.getElementById('ms-miktar').value);
+  if(!kod||isNaN(mkt)||mkt<0){alert('Mamül kodu ve miktar zorunludur.');return;}
+  mamulStokData[kod]={kod, adi:getMamulAdi(kod), miktar:mkt};
+  saveMamulStok(); renderMamulStok(); closeModal('mamulstok-modal');
+  ['ms-kod','ms-miktar'].forEach(id=>document.getElementById(id).value='');
+}
+
+function delMamulStok(kod){
+  delete mamulStokData[kod]; saveMamulStok(); renderMamulStok();
+}
+
+function renderMamulStok(){
+  var card = document.getElementById('mamulstok-card');
+  var keys = Object.keys(mamulStokData);
+  var exportBtn = document.getElementById('mamulstok-export-btn');
+
+  var filterBar = document.getElementById('mamulstok-filter-bar');
+  if(!keys.length){
+    card.style.display='none';
+    document.getElementById('mamulstok-metrics').style.display='none';
+    if(exportBtn) exportBtn.style.display='none';
+    if(filterBar) filterBar.style.display='none';
+    return;
+  }
+  if(filterBar) filterBar.style.display='flex';
+
+  var q = (document.getElementById('mamulstok-search')||{}).value||'';
+  var tumSatirlar = keys.map(kod=>{
+    var s = mamulStokData[kod];
+    var bm = getMamulBirimMaliyet(kod);
+    var deger = (bm!==null && bm!==undefined) ? s.miktar * bm : null;
+    return {kod, adi:getMamulAdi(kod), miktar:s.miktar, bm, deger};
+  });
+
+  // Metriks — her zaman tümü üzerinden hesapla
+  var tamSayisi = tumSatirlar.filter(s=>s.deger!==null).length;
+  var topDeger  = tumSatirlar.reduce((a,s)=>a+(s.deger||0),0);
+
+  // Arama + filtre uygula
+  var satirlar = tumSatirlar.filter(s=>{
+    if(q && !s.kod.toLowerCase().includes(q.toLowerCase()) && !s.adi.toLowerCase().includes(q.toLowerCase())) return false;
+    if(mamulStokFilter==='tam')   return s.deger!==null;
+    if(mamulStokFilter==='eksik') return s.deger===null;
+    return true;
+  });
+  var mg = document.getElementById('mamulstok-metrics'); mg.style.display='grid';
+  mg.innerHTML=`
+    <div class="metric"><div class="metric-label">Mamül çeşidi</div><div class="metric-val">${satirlar.length}</div></div>
+    <div class="metric"><div class="metric-label">Fiyatı bulunan</div><div class="metric-val" style="color:var(--teal)">${tamSayisi}</div></div>
+    <div class="metric"><div class="metric-label">Toplam stok değeri</div><div class="metric-val" style="color:var(--purple)">${fmt(topDeger)} ₺</div></div>`;
+
+  // Tablo
+  document.getElementById('mamulstok-body').innerHTML = satirlar.map(s=>`<tr>
+    <td class="mono">${s.kod}</td>
+    <td>${s.adi}</td>
+    <td>AD</td>
+    <td style="text-align:right">${fmtN(s.miktar)}</td>
+    <td style="text-align:right">${s.bm!==null ? fmt(s.bm)+' ₺' : '<span style="color:var(--red);font-size:11px">Hesaplanmadı</span>'}</td>
+    <td style="text-align:right"><strong style="color:var(--purple)">${s.deger!==null ? fmt(s.deger)+' ₺' : '—'}</strong></td>
+    <td><button class="del-btn" onclick="delMamulStok('${s.kod}')">×</button></td>
+  </tr>`).join('');
+
+  // Toplam satırı
+  document.getElementById('mamulstok-body').innerHTML +=
+    `<tr style="border-top:2px solid var(--border-med)">
+      <td colspan="5" style="text-align:right;font-weight:600;font-size:13px">Toplam stok değeri</td>
+      <td style="text-align:right;font-weight:600;color:var(--purple);font-size:15px">${fmt(topDeger)} ₺</td>
+      <td></td>
+    </tr>`;
+
+  card.style.display='block';
+  if(exportBtn) exportBtn.style.display='inline-block';
+}
+
+// ─── Excel Export ─────────────────────────────────────
+function exportMamulStokXLSX(){
+  if(!Object.keys(mamulStokData).length){alert('Önce stok miktarı gir.');return;}
+  var wb = XLSX.utils.book_new();
+  var tarih = new Date().toISOString().slice(0,10);
+
+  function hdr(v){return {v:v,t:'s',s:{font:{bold:true},fill:{fgColor:{rgb:'EEF0FA'}},border:{bottom:{style:'thin',color:{rgb:'534AB7'}}}}};}
+  function baslik(v){return {v:v,t:'s',s:{font:{bold:true,sz:12,color:{rgb:'26215C'}}}};}
+  function metin(v){return {v:v||'',t:'s'};}
+  function tutar(n){return {v:+n||0,t:'n',s:{numFmt:'#,##0.00\\ ₺'}};}
+  function sayi(n){return {v:+n||0,t:'n',s:{numFmt:'#,##0.0000'}};}
+  function toplamH(n){return {v:+n||0,t:'n',s:{numFmt:'#,##0.00\\ ₺',font:{bold:true},fill:{fgColor:{rgb:'EEEDFE'}}}};}
+  function eksik(v){return {v:v||'',t:'s',s:{font:{color:{rgb:'A32D2D'}}}};}
+
+  var ws={};
+  var r=0;
+  var yontemAdi = mamulStokYontem==='fifo' ? 'FIFO' : 'Ağırlıklı Ortalama';
+
+  ws[XLSX.utils.encode_cell({r:r,c:0})] = baslik('ELDEKİ MAMÜL STOK DEĞERLEMESİ'); r++;
+  ws[XLSX.utils.encode_cell({r:r,c:0})] = metin('Tarih: '+tarih+'   Yöntem: '+yontemAdi+'   Mamül sayısı: '+Object.keys(mamulStokData).length); r++;
+  r++;
+
+  var headers=['Mamül Kodu','Mamül Adı','Birim','Kalan Miktar','Birim Maliyet ('+yontemAdi+') (₺)','Stok Değeri (₺)'];
+  headers.forEach((h,c)=>{ ws[XLSX.utils.encode_cell({r:r,c:c})] = hdr(h); }); r++;
+
+  var topDeger=0;
+  Object.keys(mamulStokData).forEach(kod=>{
+    var s=mamulStokData[kod];
+    var bm=getMamulBirimMaliyet(kod);
+    var deger=(bm!==null&&bm!==undefined)?s.miktar*bm:null;
+    if(deger!==null) topDeger+=deger;
+    [
+      metin(kod),
+      metin(getMamulAdi(kod)),
+      metin('AD'),
+      sayi(s.miktar),
+      bm!==null ? tutar(bm) : eksik('Hesaplanmadı'),
+      deger!==null ? tutar(deger) : eksik('—')
+    ].forEach((cell,c)=>{ ws[XLSX.utils.encode_cell({r:r,c:c})] = cell; });
+    r++;
+  });
+
+  // Toplam satırı
+  [metin('TOPLAM'),metin(''),metin(''),metin(''),metin(''),toplamH(topDeger)].forEach((cell,c)=>{
+    ws[XLSX.utils.encode_cell({r:r,c:c})] = cell;
+  }); r++;
+
+  ws['!ref'] = XLSX.utils.encode_range({s:{r:0,c:0},e:{r:r,c:5}});
+  ws['!cols'] = [{wch:20},{wch:40},{wch:8},{wch:14},{wch:26},{wch:18}];
+  XLSX.utils.book_append_sheet(wb, ws, 'Mamül Stok Değerleme');
+  XLSX.writeFile(wb, 'mamul_stok_degerleme_'+tarih+'.xlsx');
+}
+
+
 // ─── INIT ────────────────────────────────────────────────────
 renderRecList();
 renderFiyatTable();
 renderFifoAlis();
 renderFifoStok();
+renderMamulStok();
 // fifo-stok datalist güncelle
 var _fsdl=document.getElementById("fifo-stok-dl"); if(_fsdl){var _fsk=[...new Set(fifoAlisData.map(r=>r.kod))]; _fsdl.innerHTML=_fsk.map(k=>"<option value='"+k+"'>").join("");}
 </script>
@@ -1305,6 +1653,22 @@ var _fsdl=document.getElementById("fifo-stok-dl"); if(_fsdl){var _fsk=[...new Se
 </div></div>
 
 <datalist id="fifo-stok-dl"></datalist>
+
+
+<!-- MAMÜL STOK MODAL -->
+<div id="mamulstok-modal" class="overlay" onclick="overlayClick(event,'mamulstok-modal')">
+<div class="modal" onclick="event.stopPropagation()">
+  <h3>Mamül stok miktarı ekle</h3>
+  <div class="info-box" style="font-size:12px;margin-bottom:.75rem">Mamül kodu, Mamül Maliyeti sekmesindeki kodla aynı olmalıdır.</div>
+  <div class="frow"><label>Mamül kodu</label><input class="finput" id="ms-kod" placeholder="8682792207533" list="mamulstok-dl" autocomplete="off"></div>
+  <div class="frow"><label>Kalan miktar</label><input class="finput" id="ms-miktar" type="number" step="0.001" placeholder="100"></div>
+  <div class="modal-footer">
+    <button class="btn" onclick="closeModal('mamulstok-modal')">İptal</button>
+    <button class="btn primary" onclick="addMamulStokManual()">Ekle</button>
+  </div>
+</div></div>
+
+<datalist id="mamulstok-dl"></datalist>
 
 </body>
 </html>
